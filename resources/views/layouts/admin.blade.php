@@ -143,7 +143,12 @@
             </header>
 
             <main class="flex-1 overflow-x-hidden overflow-y-auto scroll-smooth relative z-10">
-                <div class="container px-2 sm:px-4 py-6 sm:py-8 mx-auto max-w-4xl h-full">
+                <!-- 
+                    PERBAIKAN: Menghapus h-full.
+                    Menambahkan pb-24 (padding bottom untuk HP) dan sm:pb-32 (untuk PC)
+                    agar selalu ada ruang kosong (breathing room) yang sangat lega di bawah layar.
+                -->
+                <div class="container px-2 sm:px-4 pt-6 pb-24 sm:pt-8 sm:pb-32 mx-auto max-w-4xl">
                     {{ $slot }}
                 </div>
             </main>
