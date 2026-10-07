@@ -66,23 +66,31 @@
 
             <!-- 2. ZONA AMAN SCROLL (MENU NAVIGASI) -->
             <nav class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
-                <!-- Menu Aktif -->
-                <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-3 bg-green-400 border-b-4 border-green-600 text-white rounded-2xl transform transition hover:-translate-y-1 active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="bg-white/30 rounded-lg p-1 mr-3 shrink-0">
+                <!-- Menu Dashboard -->
+                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
+                    <div class="{{ request()->routeIs('dashboard') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
                     </div>
-                    <span class="font-black uppercase tracking-wide">Missions</span>
+                    <span class="font-black uppercase tracking-wide">Dashboard</span>
+                </a>
+
+                <!-- Menu Mission Board -->
+                <a href="{{ route('missions') }}" class="{{ request()->routeIs('missions') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
+                    <div class="{{ request()->routeIs('missions') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    </div>
+                    <span class="font-black uppercase tracking-wide flex-1">Mission Board</span>
                 </a>
                 
-                <!-- Menu Terkunci -->
-                <a href="#" class="flex items-center px-4 py-3 bg-gray-200 border-b-4 border-gray-300 text-gray-500 rounded-2xl transform transition hover:-translate-y-1 active:translate-y-1 active:border-b-0 shadow-sm opacity-80 cursor-not-allowed">
-                    <div class="bg-gray-400/20 rounded-lg p-1 mr-3 shrink-0">
+                <!-- Menu Terkunci (Calendar) - SUDAH DIPERBAIKI! -->
+                <a href="#" class="flex items-center px-4 py-3 bg-gray-100 border-b-4 border-gray-300 text-gray-500 rounded-2xl transform transition shadow-sm opacity-60 cursor-not-allowed">
+                    <div class="bg-gray-300 rounded-lg p-1 mr-3 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     </div>
-                    <span class="font-black uppercase tracking-wide">Calendar</span>
-                    <svg class="w-5 h-5 ml-auto text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+                    <span class="font-black uppercase tracking-wide flex-1">Calendar</span>
+                    <svg class="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
                 </a>
-            </nav>
+            </nav> <!-- INI TAG PENUTUP YANG HILANG SEBELUMNYA -->
 
             <!-- 3. ZONA AMAN FOOTER (Tombol Tutup Ekstra) -->
             <div class="p-4 bg-gray-100 border-t-4 border-gray-200 shrink-0 lg:hidden relative z-50">
@@ -142,14 +150,13 @@
                 </div>
             </header>
 
-            <main class="flex-1 overflow-x-hidden overflow-y-auto scroll-smooth relative z-10">
-                <!-- 
-                    PERBAIKAN: Menghapus h-full.
-                    Menambahkan pb-24 (padding bottom untuk HP) dan sm:pb-32 (untuk PC)
-                    agar selalu ada ruang kosong (breathing room) yang sangat lega di bawah layar.
-                -->
-                <div class="container px-2 sm:px-4 pt-6 pb-24 sm:pt-8 sm:pb-32 mx-auto max-w-4xl">
-                    {{ $slot }}
+            <main class="flex-1 overflow-x-hidden overflow-y-auto scroll-smooth relative z-10 w-full">
+                <!-- Container Pembungkus yang memastikan Konten selalu di Tengah -->
+                <!-- HAPUS h-full, TAMBAHKAN pb-24 dan sm:pb-32 (ruang ekstra lega di bawah) -->
+                <div class="container px-4 sm:px-6 md:px-8 pt-6 pb-24 sm:pt-10 sm:pb-32 mx-auto max-w-5xl flex flex-col items-center justify-start">
+                    <div class="w-full">
+                        {{ $slot }}
+                    </div>
                 </div>
             </main>
             

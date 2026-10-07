@@ -20,6 +20,7 @@ class Task extends Model
         'status',
         'due_date',
         'assignee_id',
+        'file_path'
     ];
 
     /**
