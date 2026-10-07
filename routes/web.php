@@ -18,6 +18,11 @@ Route::get('/missions', MissionBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('missions');
 
+// Route halaman Analytics (Baru)
+Route::get('/analytics', App\Livewire\AnalyticsBoard::class)
+    ->middleware(['auth', 'verified'])
+    ->name('analytics');
+
 // Route halaman Profil bawaan Breeze
 Route::view('/profile', 'profile')
     ->middleware(['auth'])
