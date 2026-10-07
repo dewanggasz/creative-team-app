@@ -2,80 +2,138 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Creative Team') }} - Dashboard</title>
+    <title>{{ config('app.name', 'Creative Hub') }} - Missions</title>
 
-    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=nunito:400,700,800,900&display=swap" rel="stylesheet" />
 
-    <!-- Scripts (Vite untuk memuat Tailwind & Alpine.js) -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles 
+
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        [x-cloak] { display: none !important; }
+        
+        /* Background Kotak Blueprint Khas Game */
+        .bg-blueprint {
+            background-color: #3b82f6;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.2) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(255,255,255,0.2) 2px, transparent 2px);
+            background-size: 40px 40px;
+        }
+        
+        /* Custom Scrollbar bergaya Game */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background-color: #93c5fd; border-radius: 20px; border: 2px solid #eff6ff; }
+    </style>
 </head>
-<body class="font-sans antialiased bg-gray-50 text-gray-900" x-data="{ sidebarOpen: false }">
-    <div class="flex h-screen overflow-hidden">
+<body class="antialiased bg-blueprint text-gray-900">
+    
+    <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }">
 
-        <!-- Backdrop transparan saat sidebar terbuka di layar kecil -->
-        <div x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-20 bg-gray-900 bg-opacity-50 lg:hidden" @click="sidebarOpen = false"></div>
+        <!-- Overlay Gelap (Backdrop) -->
+        <div x-cloak x-show="sidebarOpen" 
+             x-transition:enter="transition-opacity ease-linear duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-linear duration-300"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 z-40 bg-blue-950/80 backdrop-blur-sm lg:hidden" 
+             @click="sidebarOpen = false"></div>
 
-        <!-- Sidebar -->
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-30 w-64 px-4 py-8 overflow-y-auto transition duration-300 transform bg-white border-r lg:translate-x-0 lg:static lg:inset-0">
-            <div class="flex items-center justify-center mb-8">
-                <div class="flex items-center">
-                    <!-- Logo / App Name -->
-                    <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    <span class="mx-2 text-2xl font-bold text-gray-800">Creative Hub</span>
+        <!-- Sidebar Game Panel -->
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" 
+               class="fixed inset-y-0 left-0 z-50 w-72 bg-white flex flex-col shadow-[10px_0_20px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-out lg:translate-x-0 lg:static lg:inset-0 rounded-r-[2rem] lg:rounded-none border-r-8 lg:border-r-0 border-blue-900 overflow-hidden my-0 lg:my-0 h-full">
+            
+            <!-- 1. ZONA AMAN HEADER SIDEBAR -->
+            <div class="flex items-center justify-between p-4 bg-gray-50 border-b-4 border-gray-200 shrink-0">
+                <!-- Logo -->
+                <div class="bg-yellow-400 border-b-4 border-yellow-600 rounded-2xl px-4 py-2 transform -rotate-2 shadow-sm">
+                    <span class="text-xl font-black text-white uppercase tracking-wider text-shadow-sm">HUB HQ</span>
                 </div>
+
+                <!-- Tombol X (Hanya muncul di HP) -->
+                <button @click="sidebarOpen = false" type="button" class="relative z-50 lg:hidden w-10 h-10 bg-red-500 rounded-full border-4 border-white shadow-[0_4px_0_#991b1b] flex items-center justify-center cursor-pointer active:translate-y-1 active:shadow-none transition-all">
+                    <svg class="w-6 h-6 text-white shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
             </div>
 
-            <nav class="space-y-2">
-                <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2 text-gray-700 bg-indigo-50 rounded-lg">
-                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-                    <span class="mx-3 font-medium text-indigo-600">Dashboard</span>
+            <!-- 2. ZONA AMAN SCROLL (MENU NAVIGASI) -->
+            <nav class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
+                <!-- Menu Aktif -->
+                <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-3 bg-green-400 border-b-4 border-green-600 text-white rounded-2xl transform transition hover:-translate-y-1 active:translate-y-1 active:border-b-0 shadow-sm">
+                    <div class="bg-white/30 rounded-lg p-1 mr-3 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    </div>
+                    <span class="font-black uppercase tracking-wide">Missions</span>
                 </a>
                 
-                <!-- Placeholder Menu Lain (Akan kita aktifkan di CP berikutnya) -->
-                <a href="#" class="flex items-center px-4 py-2 text-gray-600 transition-colors rounded-lg hover:bg-gray-100 hover:text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    <span class="mx-3 font-medium">Content Calendar</span>
-                </a>
-                <a href="#" class="flex items-center px-4 py-2 text-gray-600 transition-colors rounded-lg hover:bg-gray-100 hover:text-gray-700">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                    <span class="mx-3 font-medium">Analytics</span>
+                <!-- Menu Terkunci -->
+                <a href="#" class="flex items-center px-4 py-3 bg-gray-200 border-b-4 border-gray-300 text-gray-500 rounded-2xl transform transition hover:-translate-y-1 active:translate-y-1 active:border-b-0 shadow-sm opacity-80 cursor-not-allowed">
+                    <div class="bg-gray-400/20 rounded-lg p-1 mr-3 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <span class="font-black uppercase tracking-wide">Calendar</span>
+                    <svg class="w-5 h-5 ml-auto text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
                 </a>
             </nav>
+
+            <!-- 3. ZONA AMAN FOOTER (Tombol Tutup Ekstra) -->
+            <div class="p-4 bg-gray-100 border-t-4 border-gray-200 shrink-0 lg:hidden relative z-50">
+                <button @click="sidebarOpen = false" type="button" class="w-full py-3 bg-gray-400 border-b-4 border-gray-500 text-white rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
+                    Tutup Menu
+                </button>
+            </div>
         </aside>
 
+        <!-- Area Utama Konten -->
         <div class="flex flex-col flex-1 w-full overflow-hidden">
             
-            <!-- Top Header -->
-            <header class="flex items-center justify-between px-6 py-4 bg-white border-b">
-                <!-- Tombol Hamburger untuk Mobile -->
+            <header class="relative z-30 flex items-center justify-between px-4 sm:px-6 py-4 bg-transparent shrink-0">
+                <!-- Tombol Hamburger -->
                 <div class="flex items-center">
-                    <button @click="sidebarOpen = true" class="text-gray-500 focus:outline-none lg:hidden">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    <button @click="sidebarOpen = true" type="button" class="p-2 text-white bg-blue-500 border-4 border-white rounded-xl shadow-[0_4px_0_#1d4ed8] lg:hidden active:translate-y-1 active:shadow-none transition shrink-0 cursor-pointer">
+                        <svg class="w-7 h-7 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     </button>
                 </div>
 
-                <div class="flex items-center">
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <!-- Koin UI Game -->
+                    <div class="flex items-center bg-blue-900 border-2 border-blue-400 rounded-full px-2 sm:px-3 py-1 shadow-inner">
+                        <div class="w-5 h-5 sm:w-6 sm:h-6 bg-yellow-400 rounded-full border-2 border-yellow-600 flex items-center justify-center mr-1 sm:mr-2 shrink-0">
+                            <span class="text-[10px] sm:text-xs font-black text-yellow-800">C</span>
+                        </div>
+                        <span class="text-white font-black text-xs sm:text-base">510</span>
+                    </div>
+
+                    <!-- Dropdown Profil -->
                     <div x-data="{ dropdownOpen: false }" class="relative">
-                        <button @click="dropdownOpen = !dropdownOpen" class="flex items-center space-x-2 relative focus:outline-none">
-                            <span class="text-sm font-medium text-gray-700 hidden md:block">{{ Auth::user()->name }}</span>
-                            <img class="object-cover w-9 h-9 rounded-full border-2 border-indigo-200" src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=e0e7ff&color=4f46e5" alt="Avatar">
+                        <button @click="dropdownOpen = !dropdownOpen" class="flex items-center bg-white border-b-4 border-gray-300 rounded-full p-1 sm:pr-4 focus:outline-none transform transition active:translate-y-1 active:border-b-0 shadow-sm shrink-0 cursor-pointer">
+                            <img class="object-cover w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-blue-200" src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=3b82f6&color=fff&font-weight=bold" alt="Avatar">
+                            <span class="ml-2 text-sm font-black text-gray-700 hidden sm:block uppercase truncate max-w-[150px]">{{ Auth::user()->name }}</span>
                         </button>
 
-                        <div x-show="dropdownOpen" @click.away="dropdownOpen = false" x-transition class="absolute right-0 z-10 w-48 mt-2 overflow-hidden bg-white rounded-md shadow-xl border">
-                            <div class="px-4 py-3 border-b text-sm text-gray-700">
-                                <p class="font-bold">{{ Auth::user()->name }}</p>
-                                <!-- Menampilkan Role Spatie pertama yang dimiliki user -->
-                                <p class="text-xs text-gray-500 truncate">{{ Auth::user()->roles->pluck('name')->first() ?? 'No Role' }}</p>
+                        <div x-cloak x-show="dropdownOpen" @click.away="dropdownOpen = false" 
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-150"
+                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
+                             class="absolute right-0 z-50 w-56 mt-3 overflow-hidden bg-white border-4 border-gray-200 rounded-2xl shadow-[0_10px_25px_rgba(0,0,0,0.3)] origin-top-right">
+                            <div class="px-4 py-3 bg-gray-50 border-b-4 border-gray-200 text-center">
+                                <p class="font-black text-gray-800 uppercase truncate">{{ Auth::user()->name }}</p>
+                                <span class="inline-block mt-1 px-3 py-1 text-[10px] font-black text-white bg-purple-500 rounded-full border-b-2 border-purple-700 uppercase tracking-wider">{{ Auth::user()->roles->pluck('name')->first() ?? 'PLAYER' }}</span>
                             </div>
-                            <!-- Logout Form -->
-                            <form method="POST" action="{{ route('logout') }}">
+                            <form method="POST" action="{{ route('logout') }}" class="p-3 bg-white">
                                 @csrf
-                                <button type="submit" class="block w-full px-4 py-2 text-sm text-left text-gray-700 hover:bg-gray-100">
+                                <button type="submit" class="w-full px-4 py-3 text-sm font-black text-white uppercase tracking-widest bg-red-500 border-b-4 border-red-700 rounded-xl active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
                                     Sign Out
                                 </button>
                             </form>
@@ -84,14 +142,16 @@
                 </div>
             </header>
 
-            <!-- Main Content (Slot) -->
-            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50">
-                <div class="container px-6 py-8 mx-auto">
+            <main class="flex-1 overflow-x-hidden overflow-y-auto scroll-smooth relative z-10">
+                <div class="container px-2 sm:px-4 py-6 sm:py-8 mx-auto max-w-4xl h-full">
                     {{ $slot }}
                 </div>
             </main>
             
         </div>
     </div>
+
+    <!-- PENYELAMAT NYAWA: Memaksa mesin Alpine.js menyala -->
+    @livewireScripts
 </body>
 </html>
