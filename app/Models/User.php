@@ -22,6 +22,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'coins', // <-- Tambahkan baris ini agar koin bisa ditambahkan/dikurangi
     ];
 
     /**

@@ -3,23 +3,25 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Livewire\MissionBoard; // <-- Tambahkan ini
+use App\Livewire\MissionBoard; 
+use App\Livewire\AnalyticsBoard;
+use App\Livewire\PlayerDashboard; // <-- Tambahan untuk Livewire Dashboard
 
 // Route halaman awal (Welcome)
 Route::view('/', 'welcome');
 
-// Route halaman Dashboard
-Route::view('/dashboard', 'dashboard')
+// Route halaman Dashboard (Sudah diganti ke Livewire Component)
+Route::get('/dashboard', PlayerDashboard::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
-// Route halaman Mission Board (Baru)
+// Route halaman Mission Board
 Route::get('/missions', MissionBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('missions');
 
-// Route halaman Analytics (Baru)
-Route::get('/analytics', App\Livewire\AnalyticsBoard::class)
+// Route halaman Analytics
+Route::get('/analytics', AnalyticsBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('analytics');
 
