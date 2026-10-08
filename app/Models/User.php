@@ -23,6 +23,8 @@ class User extends Authenticatable
         'email',
         'password',
         'coins', // <-- Tambahkan baris ini agar koin bisa ditambahkan/dikurangi
+        'milestone_claims', // Pelacak Jackpot
+        'last_daily_claim', // Pelacak Absen Harian
     ];
 
     /**
