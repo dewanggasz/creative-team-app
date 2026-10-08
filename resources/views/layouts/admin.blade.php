@@ -91,13 +91,12 @@
                     <span class="font-black uppercase tracking-wide flex-1">Analytics</span>
                 </a>
                 
-                <!-- Menu Terkunci (Calendar) -->
-                <a href="#" class="flex items-center px-4 py-3 bg-gray-100 border-b-4 border-gray-300 text-gray-500 rounded-2xl transform transition shadow-sm opacity-60 cursor-not-allowed">
-                    <div class="bg-gray-300 rounded-lg p-1 mr-3 shrink-0">
+                <!-- Menu Calendar (SUDAH DIBUKA GEMBOKNYA) -->
+                <a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
+                    <div class="{{ request()->routeIs('calendar') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     </div>
                     <span class="font-black uppercase tracking-wide flex-1">Calendar</span>
-                    <svg class="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
                 </a>
             </nav>
 

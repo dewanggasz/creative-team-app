@@ -47,4 +47,12 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Relasi: Satu User (Player) bisa memiliki/mengerjakan banyak Task (Misi)
+     */
+    public function tasks()
+    {
+        return $this->hasMany(Task::class, 'assignee_id');
+    }
 }

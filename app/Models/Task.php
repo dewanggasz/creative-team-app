@@ -20,17 +20,21 @@ class Task extends Model
         'status',
         'due_date',
         'assignee_id',
-        'file_path'
+        'file_path',
+        'submission_url',
+        'reward_coins',
+        'revision_notes', // <-- Tambahkan ini
+        'submission_notes',
     ];
 
     /**
      * Casting tipe data agar Laravel otomatis mengubah formatnya.
-     * due_date otomatis akan menjadi objek Carbon (tanggal).
      */
     protected function casts(): array
     {
         return [
             'due_date' => 'date',
+            'platform' => 'array', // <-- Tambahkan ini agar array otomatis diubah jadi teks di database
         ];
     }
 

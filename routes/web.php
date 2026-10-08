@@ -25,6 +25,11 @@ Route::get('/analytics', AnalyticsBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('analytics');
 
+// Route halaman Calendar
+Route::get('/calendar', App\Livewire\ContentCalendar::class)
+    ->middleware(['auth', 'verified'])
+    ->name('calendar');
+
 // Route halaman Profil bawaan Breeze
 Route::view('/profile', 'profile')
     ->middleware(['auth'])
