@@ -1,0 +1,143 @@
+<div>
+    <!-- Header Title -->
+    <div class="mb-8 flex justify-center relative z-10 mt-6 sm:mt-10">
+        <div class="bg-purple-600 border-4 border-purple-800 rounded-full px-6 sm:px-10 py-3 sm:py-4 shadow-[0_8px_0_#581c87] text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1/2 bg-white opacity-20 rounded-t-full pointer-events-none"></div>
+            <h1 class="text-white font-black text-xl sm:text-3xl uppercase tracking-widest whitespace-nowrap" style="text-shadow: 2px 2px 0px #581c87;">
+                Crew HQ
+            </h1>
+        </div>
+    </div>
+
+    @if (session()->has('message'))
+        <div class="max-w-4xl mx-auto mb-6 bg-green-400 border-4 border-green-600 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#166534] text-center transform animate-bounce z-20 relative">
+            {{ session('message') }}
+        </div>
+    @endif
+    
+    @if (session()->has('error'))
+        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <div class="max-w-5xl mx-auto relative z-10">
+        <!-- Tombol Rekrut Player -->
+        <div class="flex justify-end mb-6">
+            <button wire:click="openAddModal" class="bg-yellow-400 border-b-4 border-yellow-600 text-yellow-900 px-6 py-3 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 hover:bg-yellow-300 transition flex items-center gap-2 shadow-sm cursor-pointer">
+                <span>➕</span> REKRUT PLAYER BARU
+            </button>
+        </div>
+
+        <!-- Tabel Gamifikasi -->
+        <div class="bg-white border-8 border-gray-200 rounded-3xl overflow-hidden shadow-[0_12px_0_#9ca3af]">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 border-b-4 border-gray-200">
+                            <th class="p-4 text-gray-600 font-black uppercase text-sm">Player (Staf)</th>
+                            <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Class (Role)</th>
+                            <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Koin</th>
+                            <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($users as $user)
+                            <tr class="border-b-2 border-gray-100 hover:bg-blue-50 transition">
+                                <td class="p-4 flex items-center gap-3">
+                                    <img class="w-10 h-10 rounded-full border-2 border-blue-200 shadow-sm shrink-0" src="https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&background=random" alt="Avatar">
+                                    <div>
+                                        <p class="font-black text-gray-800 uppercase">{{ $user->name }}</p>
+                                        <p class="text-[10px] font-bold text-gray-500 uppercase">{{ $user->email }}</p>
+                                    </div>
+                                </td>
+                                <td class="p-4 text-center">
+                                    @php
+                                        $roleName = $user->roles->pluck('name')->first();
+                                        $roleColor = $roleName === 'Super Admin' ? 'bg-red-100 text-red-700 border-red-300' : 'bg-purple-100 text-purple-700 border-purple-300';
+                                    @endphp
+                                    <span class="inline-block px-3 py-1 rounded-full border-2 font-black text-xs uppercase shadow-sm {{ $roleColor }}">
+                                        {{ $roleName ?? 'No Class' }}
+                                    </span>
+                                </td>
+                                <td class="p-4 text-center">
+                                    <div class="inline-flex items-center bg-yellow-100 border-2 border-yellow-400 rounded-full px-3 py-1">
+                                        <span class="text-xs mr-1">🪙</span>
+                                        <span class="font-black text-yellow-800 text-sm">{{ $user->coins }}</span>
+                                    </div>
+                                </td>
+                                <td class="p-4 text-center">
+                                    @if ($user->id !== Auth::id())
+                                        <button wire:click="deletePlayer({{ $user->id }})" wire:confirm="Yakin ingin memecat player ini? Semua datanya akan hangus!" class="bg-red-500 hover:bg-red-400 text-white border-b-4 border-red-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Keluarkan Player">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    @else
+                                        <span class="text-xs font-bold text-gray-400 uppercase">You</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="p-8 text-center text-gray-500 font-bold">Belum ada player lain di tim ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Form Tambah Player -->
+    @if($showAddModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
+            <div class="bg-white border-8 border-purple-500 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full border-4 border-purple-300 flex items-center justify-center mx-auto mb-2 text-3xl shadow-inner">🧑‍💻</div>
+                    <h2 class="text-purple-700 font-black uppercase text-2xl">Rekrut Player</h2>
+                    <p class="text-gray-500 font-bold text-xs mt-1">Buatkan akun untuk anggota tim barumu.</p>
+                </div>
+                
+                <form wire:submit="createPlayer">
+                    <div class="mb-3">
+                        <label class="block text-gray-700 font-bold text-xs uppercase mb-1">Nama Karakter (Staf)</label>
+                        <input type="text" wire:model="name" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-purple-400 transition" placeholder="Budi Santoso">
+                        @error('name') <span class="text-red-500 font-bold text-[10px] block mt-1">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-gray-700 font-bold text-xs uppercase mb-1">Email Login</label>
+                        <input type="email" wire:model="email" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-purple-400 transition" placeholder="budi@kantor.com">
+                        @error('email') <span class="text-red-500 font-bold text-[10px] block mt-1">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-gray-700 font-bold text-xs uppercase mb-1">Pilih Class (Role)</label>
+                        <select wire:model="selectedRole" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-purple-400 transition uppercase text-sm appearance-none">
+                            <option value="">-- Pilih Class --</option>
+                            @foreach($roles as $role)
+                                <option value="{{ $role->name }}">{{ $role->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('selectedRole') <span class="text-red-500 font-bold text-[10px] block mt-1">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 font-bold text-xs uppercase mb-1">Password Sementara</label>
+                        <input type="text" wire:model="password" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-purple-400 transition" placeholder="Minimal 6 karakter">
+                        @error('password') <span class="text-red-500 font-bold text-[10px] block mt-1">{{ $message }}</span> @enderror
+                    </div>
+                    
+                    <div class="flex space-x-3 mt-6">
+                        <button type="button" wire:click="closeAddModal" class="w-1/3 bg-gray-400 border-b-4 border-gray-600 text-white px-4 py-3 rounded-xl font-black uppercase active:translate-y-1 active:border-b-0 hover:bg-gray-500 transition cursor-pointer">
+                            BATAL
+                        </button>
+                        <button type="submit" class="w-2/3 bg-purple-600 border-b-4 border-purple-800 text-white px-4 py-3 rounded-xl font-black uppercase active:translate-y-1 active:border-b-0 hover:bg-purple-500 transition flex justify-center items-center cursor-pointer">
+                            <span wire:loading.remove wire:target="createPlayer">REKRUT SEKARANG</span>
+                            <span wire:loading wire:target="createPlayer">LOADING...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+</div>

@@ -91,6 +91,16 @@
                     <span class="font-black uppercase tracking-wide flex-1">Analytics</span>
                 </a>
                 
+                <!-- Menu Crew Management (Hanya Muncul Untuk Super Admin) -->
+                @hasrole('Super Admin')
+                <a href="{{ route('crew') }}" class="{{ request()->routeIs('crew') ? 'bg-purple-500 border-purple-700 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
+                    <div class="{{ request()->routeIs('crew') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    </div>
+                    <span class="font-black uppercase tracking-wide flex-1">Crew HQ</span>
+                </a>
+                @endhasrole
+
                 <!-- Menu Calendar (SUDAH DIBUKA GEMBOKNYA) -->
                 <a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
                     <div class="{{ request()->routeIs('calendar') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">

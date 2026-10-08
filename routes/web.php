@@ -25,6 +25,11 @@ Route::get('/analytics', AnalyticsBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('analytics');
 
+// Route halaman Crew Management (Khusus Admin)
+Route::get('/crew', App\Livewire\UserManagement::class)
+    ->middleware(['auth', 'verified'])
+    ->name('crew');
+
 // Route halaman Calendar
 Route::get('/calendar', App\Livewire\ContentCalendar::class)
     ->middleware(['auth', 'verified'])
