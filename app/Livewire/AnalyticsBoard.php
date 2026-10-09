@@ -120,7 +120,9 @@ class AnalyticsBoard extends Component
         $selectedUserName = '';
 
         if ($isSuperAdmin) { 
-            $topPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
+            // Tambahkan withTrashed() agar mantan karyawan tetap punya Card Leaderboard
+            $topPlayers = User::withTrashed()
+            ->whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
                 $query->where('status', 'Completed')
                       ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
@@ -131,7 +133,11 @@ class AnalyticsBoard extends Component
             }], 'reward_coins')
             ->orderByDesc('completed_tasks')
             ->orderByDesc('period_coins')
-            ->get();
+            ->get()
+            // BARU: Saring data, hanya tampilkan orang yang skor tugas selesainya lebih dari 0
+            ->filter(function($player) {
+                return $player->completed_tasks > 0;
+            });
 
             if ($this->selectedUserId) {
                 $selectedUserObj = User::find($this->selectedUserId);

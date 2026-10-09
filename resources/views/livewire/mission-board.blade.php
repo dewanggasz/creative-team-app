@@ -147,8 +147,8 @@
 
                                 @if($task->assignee_id)
                                     <div class="flex items-center bg-white border border-gray-300 rounded-full pr-2 pl-1 py-0.5 shadow-sm shrink-0">
-                                        <img class="w-4 h-4 rounded-full mr-1" src="https://ui-avatars.com/api/?name={{ urlencode($task->assignee->name) }}&background=random" alt="Avatar">
-                                        <span class="text-[10px] font-bold text-gray-600 truncate max-w-[80px]">{{ $task->assignee->name }}</span>
+                                        <img class="w-4 h-4 rounded-full mr-1" src="https://ui-avatars.com/api/?name={{ urlencode($task->assignee?->name ?? 'Mantan Player') }}&background=random" alt="Avatar">
+                                        <span class="text-[10px] font-bold text-gray-600 truncate max-w-[80px]">{{ $task->assignee?->name ?? 'Mantan Player' }}</span>
                                     </div>
                                 @endif
                             </div>

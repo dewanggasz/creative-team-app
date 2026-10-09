@@ -76,6 +76,18 @@ class UserManagement extends Component
         session()->flash('message', 'Player telah dikeluarkan dari party! 🚪');
     }
 
+    // FUNGSI BARU: Mereset password karyawan kembali ke bawaan (Player123!)
+    public function resetPassword($userId)
+    {
+        $user = User::findOrFail($userId);
+        
+        $user->update([
+            'password' => Hash::make('Player123!')
+        ]);
+
+        session()->flash('message', "Sandi {$user->name} berhasil direset menjadi: Player123! 🔑");
+    }
+
     public function render()
     {
         $users = User::with('roles')->latest()->get();

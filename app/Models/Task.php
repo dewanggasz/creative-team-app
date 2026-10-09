@@ -43,13 +43,11 @@ class Task extends Model
         ];
     }
 
-    /**
-     * Relasi ke model User
-     * Setiap 1 Task (Tugas) dimiliki/dikerjakan oleh 1 User (Assignee)
+     /**
+     * Relasi: Mengambil Pemilik Tugas (Sekalipun orangnya sudah dihapus/dipecat)
      */
-    public function assignee(): BelongsTo
+    public function assignee()
     {
-        // Parameter kedua ('assignee_id') adalah nama kolom foreign key kita di database
-        return $this->belongsTo(User::class, 'assignee_id');
+        return $this->belongsTo(User::class, 'assignee_id')->withTrashed();
     }
 }

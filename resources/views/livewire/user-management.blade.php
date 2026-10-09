@@ -10,21 +10,22 @@
     </div>
 
     @if (session()->has('message'))
-        <div class="max-w-4xl mx-auto mb-6 bg-green-400 border-4 border-green-600 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#166534] text-center transform animate-bounce z-20 relative">
+        <div class="max-w-4xl mx-auto mb-6 bg-green-400 border-4 border-green-600 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#166534] text-center transform animate-bounce z-20 relative px-4 sm:px-0">
             {{ session('message') }}
         </div>
     @endif
     
     @if (session()->has('error'))
-        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative">
+        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative px-4 sm:px-0">
             {{ session('error') }}
         </div>
     @endif
 
-    <div class="max-w-5xl mx-auto relative z-10">
+    <div class="max-w-5xl mx-auto relative z-10 px-4 sm:px-0">
+        
         <!-- Tombol Rekrut Player -->
-        <div class="flex justify-end mb-6">
-            <button wire:click="openAddModal" class="bg-yellow-400 border-b-4 border-yellow-600 text-yellow-900 px-6 py-3 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 hover:bg-yellow-300 transition flex items-center gap-2 shadow-sm cursor-pointer">
+        <div class="flex justify-center sm:justify-end mb-6">
+            <button wire:click="openAddModal" class="w-full sm:w-auto justify-center bg-yellow-400 border-b-4 border-yellow-600 text-yellow-900 px-6 py-3 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 hover:bg-yellow-300 transition flex items-center gap-2 shadow-sm cursor-pointer">
                 <span>➕</span> REKRUT PLAYER BARU
             </button>
         </div>
@@ -32,13 +33,13 @@
         <!-- Tabel Gamifikasi -->
         <div class="bg-white border-8 border-gray-200 rounded-3xl overflow-hidden shadow-[0_12px_0_#9ca3af]">
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left border-collapse min-w-max sm:min-w-0">
                     <thead>
                         <tr class="bg-gray-100 border-b-4 border-gray-200">
                             <th class="p-4 text-gray-600 font-black uppercase text-sm">Player (Staf)</th>
                             <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Class (Role)</th>
                             <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Koin</th>
-                            <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Aksi</th>
+                            <th class="p-4 text-gray-600 font-black uppercase text-sm text-center">Aksi (Bos)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -67,12 +68,21 @@
                                     </div>
                                 </td>
                                 <td class="p-4 text-center">
+                                    <!-- TOMBOL AKSI: Reset Sandi & Hapus Akun -->
                                     @if ($user->id !== Auth::id())
-                                        <button wire:click="deletePlayer({{ $user->id }})" wire:confirm="Yakin ingin memecat player ini? Semua datanya akan hangus!" class="bg-red-500 hover:bg-red-400 text-white border-b-4 border-red-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Keluarkan Player">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                        </button>
+                                        <div class="flex items-center justify-center gap-2">
+                                            <!-- Tombol Reset Sandi -->
+                                            <button wire:click="resetPassword({{ $user->id }})" wire:confirm="Yakin ingin mereset password staf ini menjadi: Player123! ?" class="bg-blue-500 hover:bg-blue-400 text-white border-b-4 border-blue-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Reset Sandi ke Default">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
+                                            </button>
+                                            
+                                            <!-- Tombol Kick/Delete -->
+                                            <button wire:click="deletePlayer({{ $user->id }})" wire:confirm="Yakin ingin memecat player ini? Semua datanya akan hangus!" class="bg-red-500 hover:bg-red-400 text-white border-b-4 border-red-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Keluarkan Player">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                            </button>
+                                        </div>
                                     @else
-                                        <span class="text-xs font-bold text-gray-400 uppercase">You</span>
+                                        <span class="text-xs font-bold text-gray-400 uppercase">You (Boss)</span>
                                     @endif
                                 </td>
                             </tr>
@@ -89,7 +99,7 @@
 
     <!-- Modal Form Tambah Player -->
     @if($showAddModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
+        <div class="fixed inset-0 z-[100] flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
             <div class="bg-white border-8 border-purple-500 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
                 <div class="text-center mb-6">
                     <div class="w-16 h-16 bg-purple-100 rounded-full border-4 border-purple-300 flex items-center justify-center mx-auto mb-2 text-3xl shadow-inner">🧑‍💻</div>

@@ -101,7 +101,7 @@
                 </a>
                 @endhasrole
 
-                <!-- Menu Calendar (SUDAH DIBUKA GEMBOKNYA) -->
+                <!-- Menu Calendar -->
                 <a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
                     <div class="{{ request()->routeIs('calendar') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -161,9 +161,17 @@
                                 <p class="font-black text-gray-800 uppercase truncate">{{ Auth::user()->name }}</p>
                                 <span class="inline-block mt-1 px-3 py-1 text-[10px] font-black text-white bg-purple-500 rounded-full border-b-2 border-purple-700 uppercase tracking-wider">{{ Auth::user()->roles->pluck('name')->first() ?? 'PLAYER' }}</span>
                             </div>
-                            <form method="POST" action="{{ route('logout') }}" class="p-3 bg-white">
+                            
+                            <!-- TOMBOL BARU: PLAYER SETTINGS -->
+                            <div class="px-3 py-2 bg-white">
+                                <a href="{{ route('profile') }}" class="block w-full px-4 py-2 text-sm font-black text-teal-800 uppercase tracking-widest bg-teal-100 hover:bg-teal-200 border-b-4 border-teal-300 rounded-xl active:translate-y-1 active:border-b-0 transition text-center cursor-pointer">
+                                    ⚙️ Player Settings
+                                </a>
+                            </div>
+
+                            <form method="POST" action="{{ route('logout') }}" class="px-3 pb-3 bg-white">
                                 @csrf
-                                <button type="submit" class="w-full px-4 py-3 text-sm font-black text-white uppercase tracking-widest bg-red-500 border-b-4 border-red-700 rounded-xl active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
+                                <button type="submit" class="w-full px-4 py-2 text-sm font-black text-white uppercase tracking-widest bg-red-500 border-b-4 border-red-700 rounded-xl active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
                                     Sign Out
                                 </button>
                             </form>

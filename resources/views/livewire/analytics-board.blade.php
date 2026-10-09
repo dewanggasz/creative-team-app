@@ -199,12 +199,12 @@
                         </thead>
                         <tbody>
                             @forelse($paginatedTasksForMetrics as $task)
-                                @php $taskPlats = $task->parsed_platforms ?? []; @endphp
+                                @php $taskPlats = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []); @endphp
                                 <tr class="border-b-2 border-gray-100 hover:bg-blue-50/50 transition">
                                     
                                     <td class="p-4 align-top w-1/4">
                                         <p class="font-black text-gray-800 text-sm sm:text-base leading-tight">{{ $task->title }}</p>
-                                        <p class="text-[10px] font-bold text-gray-400 mt-1 uppercase">PIC: {{ $task->assignee->name ?? '-' }}</p>
+                                        <p class="text-[10px] font-bold text-gray-400 mt-1 uppercase">PIC: {{ $task->assignee?->name ?? 'Mantan Player' }}</p>
                                         <div class="mt-2 flex flex-wrap gap-1">
                                             @foreach($taskPlats as $p)
                                                 @if(in_array($p, $socialPlatforms))
