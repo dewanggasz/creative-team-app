@@ -15,26 +15,31 @@ class Task extends Model
      */
     protected $fillable = [
         'title',
-        'description',
         'platform',
-        'status',
         'due_date',
-        'assignee_id',
+        'reward_coins',
+        'status',
         'file_path',
         'submission_url',
-        'reward_coins',
-        'revision_notes', // <-- Tambahkan ini
         'submission_notes',
+        'revision_notes',
+        'assignee_id',
+        'views', 
+        'likes', 
+        'comments',
+        'platform_metrics',
     ];
 
     /**
-     * Casting tipe data agar Laravel otomatis mengubah formatnya.
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'due_date' => 'date',
-            'platform' => 'array', // <-- Tambahkan ini agar array otomatis diubah jadi teks di database
+            'platform' => 'array', // Mengubah string JSON platform menjadi Array otomatis
+            'platform_metrics' => 'array', // <-- Tambahkan baris ini
         ];
     }
 
