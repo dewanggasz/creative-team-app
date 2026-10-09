@@ -33,23 +33,25 @@
     </div>
 
     <!-- Kotak Utama Kalender -->
-    <div class="max-w-5xl mx-auto bg-white border-8 border-gray-200 rounded-3xl p-4 sm:p-6 shadow-[0_12px_0_#9ca3af] relative z-10">
+    <div class="max-w-5xl mx-auto bg-white border-8 border-gray-200 rounded-3xl p-3 sm:p-6 shadow-[0_12px_0_#9ca3af] relative z-10 overflow-hidden">
         
         <!-- wire:ignore mencegah Livewire merusak HTML kalender yang dibuat oleh Javascript -->
-        <div wire:ignore>
-            <!-- Alpine.js menjalankan FullCalendar -->
-            <div id="calendar" 
+        <div wire:ignore class="overflow-x-auto w-full">
+            <!-- Alpine.js menjalankan FullCalendar dengan deteksi layar -->
+            <div id="calendar" class="min-w-[300px]"
                  x-data="{
                     eventsData: {{ $events }},
                     init() {
+                        const isMobile = window.innerWidth < 768;
                         const calendarEl = document.getElementById('calendar');
                         const calendar = new FullCalendar.Calendar(calendarEl, {
-                            initialView: 'dayGridMonth',
+                            // Jika layar HP (mobile), otomatis buka mode Daftar (List). Jika laptop, mode Kotak (Grid)
+                            initialView: isMobile ? 'listMonth' : 'dayGridMonth',
                             events: this.eventsData,
                             headerToolbar: {
-                                left: 'prev,next today',
+                                left: isMobile ? 'prev,next' : 'prev,next today',
                                 center: 'title',
-                                right: 'dayGridMonth,timeGridWeek,listWeek'
+                                right: isMobile ? 'dayGridMonth,listMonth' : 'dayGridMonth,timeGridWeek,listWeek'
                             },
                             buttonText: {
                                 today: 'Hari Ini',
@@ -57,9 +59,8 @@
                                 week: 'Minggu',
                                 list: 'Daftar'
                             },
-                            height: 650, // Tinggi kalender
+                            height: isMobile ? 'auto' : 650, // Tinggi menyesuaikan konten di HP
                             eventClassNames: function(arg) {
-                                // Menambahkan gaya tebal dan bayangan pada tulisan event
                                 return ['font-black', 'text-xs', 'p-1', 'rounded-md', 'shadow-sm', 'border-b-2', 'border-black/20'];
                             }
                         });
@@ -71,13 +72,12 @@
 
     </div>
 
-    <!-- Tambahan CSS agar tombol kalender bergaya Game UI -->
+    <!-- Tambahan CSS agar tombol kalender bergaya Game UI dan responsif -->
     <style>
-        .fc .fc-toolbar-title { font-family: 'Nunito', sans-serif; font-weight: 900; text-transform: uppercase; color: #1e3a8a; }
-        .fc .fc-button-primary { background-color: #3b82f6 !important; border-color: #1d4ed8 !important; font-family: 'Nunito', sans-serif; font-weight: 900; text-transform: uppercase; border-bottom-width: 4px !important; border-radius: 0.75rem !important; transition: all 0.1s; }
-        .fc .fc-button-primary:active { transform: translateY(2px); border-bottom-width: 2px !important; }
-        .fc .fc-button-primary:not(:disabled):active, .fc .fc-button-primary:not(:disabled).fc-button-active { background-color: #2563eb !important; border-color: #1e40af !important; }
-        .fc th { padding: 10px 0; font-family: 'Nunito', sans-serif; font-weight: 900; text-transform: uppercase; color: #4b5563; background-color: #f3f4f6; border-bottom: 4px solid #e5e7eb !important; }
+        /* Memaksa toolbar kalender untuk turun ke bawah jika layarnya sempit */
+        .fc .fc-toolbar { flex-wrap: wrap !important; gap: 10px; justify-content: center !important; }
+        .fc .fc-toolbar-title { font-family: 'Nunito', sans-serif; font-weight: 900; text-transform: uppercase; color: #1e3a8a; font-size: 1.25rem !important; }
+        .fc .fc-button-primary { background-color: #3b82f6 !important; border-color: #1d4ed8 !important; font-family: 'Nunito', sans-serif; font-weight: 900; text-transform: uppercase; border-bottom-width: 4px !important; border-radius: 0.75rem !important; transition: all 0.1s; font-size: 0.75rem !important; padding: 0.5rem 0.75rem !important; }
         .fc-daygrid-day-number { font-weight: 800; color: #6b7280; }
         .fc-day-today { background-color: #eff6ff !important; }
         .fc-event { cursor: pointer; transition: transform 0.1s; }
