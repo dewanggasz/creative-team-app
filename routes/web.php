@@ -20,6 +20,11 @@ Route::get('/missions', MissionBoard::class)
     ->middleware(['auth', 'verified'])
     ->name('missions');
 
+// Route Halaman DETAIL MISI (BARU)
+Route::get('/missions/{id}', App\Livewire\TaskDetail::class)
+    ->middleware(['auth', 'verified'])
+    ->name('mission.detail');
+
 // Route halaman Analytics
 Route::get('/analytics', AnalyticsBoard::class)
     ->middleware(['auth', 'verified'])

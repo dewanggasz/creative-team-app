@@ -13,7 +13,16 @@ class ContentCalendar extends Component
     public function render()
     {
         // 1. Ambil semua misi
-        $tasks = Task::all();
+        $allTasks = Task::all();
+
+        // 1.5 FILTER CERDAS: Hanya ambil misi yang mengandung Sosmed atau Email
+        $allowedPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Email'];
+        
+        $tasks = $allTasks->filter(function ($task) use ($allowedPlatforms) {
+            $taskPlats = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
+            // Cek apakah platform tugas ini ada yang cocok dengan allowedPlatforms
+            return count(array_intersect($taskPlats, $allowedPlatforms)) > 0;
+        });
 
         // 2. Ubah format datanya agar cocok dengan FullCalendar.js
         $events = $tasks->map(function ($task) {
@@ -32,17 +41,17 @@ class ContentCalendar extends Component
             return [
                 'id' => $task->id,
                 'title' => $task->title,
-                'start' => Carbon::parse($task->due_date)->format('Y-m-d'), // Tanggal deadline tayang
+                'start' => \Carbon\Carbon::parse($task->due_date)->format('Y-m-d'), // Tanggal deadline tayang
                 'backgroundColor' => $color,
                 'borderColor' => $color,
                 'allDay' => true,
-                'url' => route('missions') // Kalau diklik pindah ke Mission Board
+                'url' => route('mission.detail', $task->id) // Kita arahkan ke halaman Detail Baru!
             ];
-        });
+        })->values(); // <-- TAMBAHKAN KODE ->values() DI SINI UNTUK MERESET URUTAN ARRAY
 
         // 3. Kirim data events ke tampilan
         return view('livewire.content-calendar', [
-            'events' => $events->toJson() // Harus diubah ke format JSON agar terbaca Javascript
+            'events' => $events // <-- HAPUS ->toJson() DI SINI
         ]);
     }
 }

@@ -5,33 +5,33 @@ namespace App\Livewire;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\NewMissionNotification;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 #[Layout('layouts.admin')]
 class MissionBoard extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads, WithPagination;
 
-    // Variabel Form Tambah Misi
     public $title = '';
-    public $platform = []; // Menyimpan banyak pilihan platform
+    public $platform = []; 
     public $due_date = '';
     public $reward_coins = 50;
-    public $file;
+    public $rawFiles = []; 
 
-    // Variabel Form Submit Hasil Pekerjaan
     public $showSubmitModal = false;
     public $selectedTaskId = null;
-    public $submissionUrl = '';
-    public $submissionNotes = ''; // <-- Tambahan variabel baru
+    public $selectedTaskPlatforms = []; 
+    public $submissionNotes = '';
+    public $submissionFiles = []; 
+    public $email_sent = ''; 
 
-    // Variabel Form Catatan Revisi (Khusus Bos)
     public $showRevisionModal = false;
     public $revisionNotes = '';
 
@@ -39,33 +39,44 @@ class MissionBoard extends Component
     {
         $this->validate([
             'title' => 'required|min:3',
-            'platform' => 'required|array|min:1', // Wajib minimal 1 pilihan
+            'platform' => 'required|array|min:1', 
             'due_date' => 'required|date',
             'reward_coins' => 'required|numeric|min:10',
-            'file' => 'nullable|file|max:10240', 
+            'rawFiles.*' => 'nullable|file|max:20480', // Maks 20MB per file mentahan
         ]);
 
-        $filePath = null;
+        $uploadedData = [];
 
-        if ($this->file) {
-            try {
-                $folderBulan = Carbon::now()->format('F-Y');
-                $platformFolder = count($this->platform) > 0 ? $this->platform[0] : 'General';
-                $namaFolder = $folderBulan . '/' . $platformFolder . '-' . \Str::slug($this->title);
-                
-                $filePath = $this->file->store($namaFolder, 'google');
-            } catch (\Exception $e) {
-                $filePath = 'upload_failed_google_drive_not_configured';
+        // Upload ke G-Drive & Simpan Path + URL (Optimasi & Auto-Delete)
+        if (!empty($this->rawFiles)) {
+            foreach ($this->rawFiles as $file) {
+                try {
+                    $folderBulan = \Carbon\Carbon::now()->format('F-Y');
+                    $platformFolder = count($this->platform) > 0 ? $this->platform[0] : 'General';
+                    $namaFolder = 'Mentahan/' . $folderBulan . '/' . $platformFolder . '-' . Str::slug($this->title);
+                    
+                    $path = $file->store($namaFolder, 'google'); 
+                    $url = Storage::disk('google')->url($path);
+                    
+                    // Simpan sebagai array (path untuk menghapus, url untuk didownload cepat)
+                    $uploadedData[] = [
+                        'path' => $path,
+                        'url' => $url
+                    ]; 
+                } catch (\Exception $e) {
+                    $this->addError('rawFiles', 'Gagal kirim ke Google Drive. Cek kredensial .env!');
+                    return; 
+                }
             }
         }
 
         $newTask = Task::create([
             'title' => $this->title,
-            'platform' => $this->platform, // Menyimpan array
+            'platform' => $this->platform,
             'due_date' => $this->due_date,
             'reward_coins' => $this->reward_coins,
             'status' => 'Available',
-            'file_path' => $filePath,
+            'file_path' => $uploadedData, 
         ]);
 
         try {
@@ -75,20 +86,16 @@ class MissionBoard extends Component
             }
         } catch (\Exception $e) {}
 
-        $this->reset(['title', 'platform', 'due_date', 'reward_coins', 'file']);
-        session()->flash('message', 'Misi Baru Berhasil Dijatuhkan! 🚀');
+        $this->reset(['title', 'platform', 'due_date', 'reward_coins', 'rawFiles']);
+        $this->resetPage(); // Reset paginasi ke halaman pertama
+        session()->flash('message', 'Misi Baru & File Mentahan Sukses Mendarat di G-Drive! 🚀');
     }
 
     public function takeMission($taskId)
     {
         $task = Task::findOrFail($taskId);
-        
         if ($task->status === 'Available') {
-            $task->update([
-                'assignee_id' => Auth::id(),
-                'status' => 'In Progress', 
-                'revision_notes' => null 
-            ]);
+            $task->update(['assignee_id' => Auth::id(), 'status' => 'In Progress', 'revision_notes' => null]);
             session()->flash('message', 'Misi Berhasil Diambil! Selamat Mengerjakan! 🎮');
         }
     }
@@ -98,9 +105,11 @@ class MissionBoard extends Component
         $this->selectedTaskId = $taskId;
         $task = Task::findOrFail($taskId);
         
-        // Mengisi form dengan data sebelumnya jika staf sedang merevisi ulang
-        $this->submissionUrl = $task->submission_url ?? '';
+        $this->selectedTaskPlatforms = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
         $this->submissionNotes = $task->submission_notes ?? '';
+        
+        $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+        $this->email_sent = $savedMetrics['Email']['sent'] ?? '';
         
         $this->showSubmitModal = true;
     }
@@ -109,32 +118,61 @@ class MissionBoard extends Component
     {
         $this->showSubmitModal = false;
         $this->selectedTaskId = null;
-        $this->submissionUrl = '';
-        $this->submissionNotes = ''; // <-- Reset variabel
+        $this->submissionNotes = '';
+        $this->email_sent = '';
+        $this->submissionFiles = []; 
         $this->resetErrorBag();
     }
 
     public function submitMission()
     {
         $this->validate([
-            'submissionUrl' => 'required|url',
-            'submissionNotes' => 'nullable|string' // <-- Validasi opsional
+            'submissionFiles' => 'required|array|min:1',
+            'submissionFiles.*' => 'file|max:51200', // Maks 50MB per file hasil
+            'submissionNotes' => 'nullable|string',
+            'email_sent' => 'nullable|numeric'
         ], [
-            'submissionUrl.required' => 'Link hasil kerjamu tidak boleh kosong!',
-            'submissionUrl.url' => 'Format link tidak valid (harus diawali http/https).'
+            'submissionFiles.required' => 'Wajib upload minimal 1 file hasil karyamu!'
         ]);
 
         $task = Task::findOrFail($this->selectedTaskId);
 
         if ($task->assignee_id === Auth::id() && $task->status === 'In Progress') {
+            
+            $uploadedData = is_array($task->submission_file_path) ? $task->submission_file_path : [];
+
+            // Upload Hasil Karyawan ke G-Drive
+            foreach ($this->submissionFiles as $file) {
+                try {
+                    $path = $file->store('Hasil_Kerja/' . $task->assignee->name, 'google');
+                    $url = Storage::disk('google')->url($path);
+                    
+                    // Simpan Path & URL
+                    $uploadedData[] = [
+                        'path' => $path,
+                        'url' => $url
+                    ];
+                } catch (\Exception $e) {
+                    $this->addError('submissionFiles', 'Gagal kirim ke Google Drive: ' . $e->getMessage());
+                    return;
+                }
+            }
+
+            $metrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+            if (in_array('Email', $this->selectedTaskPlatforms)) {
+                $metrics['Email'] = ['sent' => (int) $this->email_sent];
+            }
+
             $task->update([
-                'submission_url' => $this->submissionUrl,
-                'submission_notes' => $this->submissionNotes, // <-- Simpan catatan staf
+                'submission_url' => null,
+                'submission_file_path' => $uploadedData,
+                'submission_notes' => $this->submissionNotes,
+                'platform_metrics' => $metrics,
                 'status' => 'Submitted'
             ]);
 
             $this->closeSubmitModal();
-            session()->flash('message', 'Kerja Bagus! Misi berhasil disubmit, menunggu review Commander. ⏳');
+            session()->flash('message', 'Kerja Bagus! Hasil karya & Laporan sudah terbang ke G-Drive Bos. ⏳');
         }
     }
 
@@ -154,21 +192,11 @@ class MissionBoard extends Component
     public function requestRevision()
     {
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
-
-        $this->validate([
-            'revisionNotes' => 'required|min:5'
-        ], [
-            'revisionNotes.required' => 'Catatan revisi tidak boleh kosong!'
-        ]);
-
+        $this->validate(['revisionNotes' => 'required|min:5']);
         $task = Task::findOrFail($this->selectedTaskId);
 
         if ($task->status === 'Submitted') {
-            $task->update([
-                'status' => 'In Progress',
-                'revision_notes' => $this->revisionNotes
-            ]);
-
+            $task->update(['status' => 'In Progress', 'revision_notes' => $this->revisionNotes]);
             $this->closeRevisionModal();
             session()->flash('message', 'Misi dikembalikan ke staf untuk direvisi! 📝');
         }
@@ -177,36 +205,54 @@ class MissionBoard extends Component
     public function approveMission($taskId)
     {
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
-
         $task = Task::findOrFail($taskId);
 
         if ($task->status === 'Submitted') {
             $task->update(['status' => 'Completed']);
-
             $player = User::find($task->assignee_id);
             if ($player) {
                 $player->coins += $task->reward_coins;
                 $player->save();
             }
-
             session()->flash('message', 'Misi Disetujui! Koin hadiah dikirim. 💰✅');
         }
     }
 
     public function deleteMission($taskId)
     {
-        // Pastikan hanya Super Admin yang bisa menghapus
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
-
         $task = Task::findOrFail($taskId);
-        $task->delete();
 
-        session()->flash('message', 'Misi berhasil dihapus selamanya! 🗑️');
+        // 1. Eksekusi Hapus File Mentahan dari G-Drive (Berdasarkan 'path')
+        if (is_array($task->file_path)) {
+            foreach ($task->file_path as $file) {
+                // Backward compatibility (mendukung data lama)
+                $path = is_array($file) ? ($file['path'] ?? null) : (str_starts_with($file, 'Mentahan/') ? $file : null);
+                if ($path) {
+                    try { Storage::disk('google')->delete($path); } catch (\Exception $e) {} // Abaikan jika error
+                }
+            }
+        }
+
+        // 2. Eksekusi Hapus Hasil Kerja Karyawan dari G-Drive (Berdasarkan 'path')
+        if (is_array($task->submission_file_path)) {
+            foreach ($task->submission_file_path as $file) {
+                $path = is_array($file) ? ($file['path'] ?? null) : (str_starts_with($file, 'Hasil_Kerja/') ? $file : null);
+                if ($path) {
+                    try { Storage::disk('google')->delete($path); } catch (\Exception $e) {}
+                }
+            }
+        }
+
+        // 3. Hapus Misi dari Database
+        $task->delete();
+        session()->flash('message', 'Misi dihapus, dan semua filenya SUDAH DIBERSIHKAN dari Google Drive! 🗑️');
     }
 
     public function render()
     {
-        $tasks = Task::with('assignee')->latest()->get();
+        // Fitur Paginasi Diaktifkan (10 Misi per Halaman)
+        $tasks = Task::with('assignee')->latest()->paginate(10);
         return view('livewire.mission-board', ['tasks' => $tasks]);
     }
 }

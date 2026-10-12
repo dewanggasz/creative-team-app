@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('tasks', function (Blueprint $table) {
-            // Menambahkan kolom file_path setelah due_date
-            $table->string('file_path')->nullable()->after('due_date');
+            // Ubah 'string' menjadi 'json' agar kapasitasnya luas
+            $table->json('file_path')->nullable()->after('due_date');
         });
     }
 

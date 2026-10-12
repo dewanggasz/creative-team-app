@@ -15,17 +15,21 @@ class Task extends Model
      */
     protected $fillable = [
         'title',
+        'description',
+        'caption',
+        'hashtags',
         'platform',
         'due_date',
         'reward_coins',
         'status',
         'file_path',
         'submission_url',
+        'submission_file_path',
         'submission_notes',
         'revision_notes',
         'assignee_id',
-        'views', 
-        'likes', 
+        'views',
+        'likes',
         'comments',
         'platform_metrics',
     ];
@@ -38,10 +42,13 @@ class Task extends Model
     protected function casts(): array
     {
         return [
-            'platform' => 'array', // Mengubah string JSON platform menjadi Array otomatis
-            'platform_metrics' => 'array', // <-- Tambahkan baris ini
+            'platform' => 'array', 
+            'platform_metrics' => 'array',
+            'file_path' => 'array', // <-- Tambahkan baris ini
+            'submission_file_path' => 'array', // <-- Tambahkan baris ini
         ];
     }
+
 
      /**
      * Relasi: Mengambil Pemilik Tugas (Sekalipun orangnya sudah dihapus/dipecat)

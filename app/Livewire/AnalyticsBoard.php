@@ -15,46 +15,32 @@ class AnalyticsBoard extends Component
 {
     use WithPagination;
 
-    // Filter Waktu Utama
     public $filterPeriod = 'this_month'; 
     public $startDate = '';
     public $endDate = '';
-
-    // Filter Platform untuk Tabel Detail
     public $filterPlatform = 'All';
 
-    // Variabel penampung metrik per platform
     public $metrics = [];
+    // Sosmed untuk hitungan ER:
     public $socialPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn'];
-
-    // Variabel untuk interaksi klik kartu karyawan
+    
     public $selectedUserId = null;
 
-    // Saat dropdown/filter berubah, reset pagination
     public function updatingFilterPeriod() { $this->resetPage(); }
     public function updatingStartDate() { $this->resetPage(); }
     public function updatingEndDate() { $this->resetPage(); }
     public function updatingFilterPlatform() { $this->resetPage(); }
 
-    // Fungsi bantuan penerjemah cerdas (Bisa baca data text lama maupun JSON array baru)
     private function parsePlatforms($platformData)
     {
         if (is_array($platformData)) return $platformData;
-        
         $decoded = json_decode($platformData, true);
         if (is_array($decoded)) return $decoded;
-        
-        if (is_string($platformData) && trim($platformData) !== '') {
-            return [trim($platformData)];
-        }
-        
+        if (is_string($platformData) && trim($platformData) !== '') return [trim($platformData)];
         return [];
     }
 
-    public function mount()
-    {
-        $this->loadMetrics();
-    }
+    public function mount() { $this->loadMetrics(); }
 
     public function loadMetrics()
     {
@@ -71,6 +57,12 @@ class AnalyticsBoard extends Component
                         'comments' => $savedMetrics[$plat]['comments'] ?? 0,
                     ];
                 }
+                // Jika itu Email, masukkan metrik sent (terkirim) agar form input Admin terisi
+                if ($plat === 'Email') {
+                    $this->metrics[$task->id]['Email'] = [
+                        'sent' => $savedMetrics['Email']['sent'] ?? 0,
+                    ];
+                }
             }
         }
     }
@@ -80,11 +72,7 @@ class AnalyticsBoard extends Component
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
 
         $task = Task::findOrFail($taskId);
-        
-        $task->update([
-            'platform_metrics' => $this->metrics[$taskId] ?? []
-        ]);
-
+        $task->update(['platform_metrics' => $this->metrics[$taskId] ?? []]);
         $this->dispatch('metrik-tersimpan', judul: $task->title);
     }
 
@@ -98,10 +86,7 @@ class AnalyticsBoard extends Component
     {
         $user = Auth::user(); 
         $isSuperAdmin = $user->hasRole('Super Admin');
-
-        $start = null; 
-        $end = null; 
-        $now = Carbon::now();
+        $start = null; $end = null; $now = Carbon::now();
 
         if ($this->filterPeriod === 'this_week') {
             $start = $now->copy()->startOfWeek()->format('Y-m-d 00:00:00');
@@ -114,40 +99,26 @@ class AnalyticsBoard extends Component
             $end = $this->endDate . ' 23:59:59';
         }
 
-        $topPlayers = collect();
-        $myStats = [];
-        $selectedUserTasks = null;
-        $selectedUserName = '';
+        $topPlayers = collect(); $myStats = []; $selectedUserTasks = null; $selectedUserName = '';
 
         if ($isSuperAdmin) { 
-            // Tambahkan withTrashed() agar mantan karyawan tetap punya Card Leaderboard
             $topPlayers = User::withTrashed()
             ->whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')
-                      ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
             }])
             ->withSum(['tasks as period_coins' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')
-                      ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
             }], 'reward_coins')
-            ->orderByDesc('completed_tasks')
-            ->orderByDesc('period_coins')
-            ->get()
-            // BARU: Saring data, hanya tampilkan orang yang skor tugas selesainya lebih dari 0
-            ->filter(function($player) {
-                return $player->completed_tasks > 0;
-            });
+            ->orderByDesc('completed_tasks')->orderByDesc('period_coins')->get()
+            ->filter(function($player) { return $player->completed_tasks > 0; });
 
             if ($this->selectedUserId) {
                 $selectedUserObj = User::find($this->selectedUserId);
                 $selectedUserName = $selectedUserObj ? $selectedUserObj->name : 'Unknown';
-
-                $selectedUserTasks = Task::where('assignee_id', $this->selectedUserId)
-                    ->where('status', 'Completed')
+                $selectedUserTasks = Task::where('assignee_id', $this->selectedUserId)->where('status', 'Completed')
                     ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))
-                    ->latest('updated_at')
-                    ->paginate(5, ['*'], 'detailPage');
+                    ->latest('updated_at')->paginate(5, ['*'], 'detailPage');
             }
         } else {
             $myStats = [
@@ -166,18 +137,19 @@ class AnalyticsBoard extends Component
             ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))
             ->latest()->get();
 
-        $tasksForCharts = $allCompletedTasks->filter(function($task) {
-            $platforms = $this->parsePlatforms($task->platform);
-            return count(array_intersect($platforms, $this->socialPlatforms)) > 0;
-        });
+        $platformCounts = []; $platformERData = []; 
+        $totalEmailsSent = 0; // 📧 Variabel khusus untuk KPI Email
 
-        $platformCounts = []; 
-        $platformERData = []; 
-
-        foreach ($tasksForCharts as $task) {
+        foreach ($allCompletedTasks as $task) {
             $platforms = $this->parsePlatforms($task->platform);
             $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
             
+            // Proses Email (Tidak masuk ke grafik ER)
+            if (in_array('Email', $platforms)) {
+                $totalEmailsSent += ($savedMetrics['Email']['sent'] ?? 0);
+            }
+
+            // Proses Sosmed
             foreach ($platforms as $plat) {
                 if (in_array($plat, $this->socialPlatforms)) {
                     if (!isset($platformCounts[$plat])) {
@@ -205,12 +177,6 @@ class AnalyticsBoard extends Component
 
         if ($this->filterPlatform !== 'All') {
             $queryForTable->where('platform', 'like', '%' . $this->filterPlatform . '%');
-        } else {
-            $queryForTable->where(function($q) {
-                foreach($this->socialPlatforms as $plat) {
-                    $q->orWhere('platform', 'like', '%' . $plat . '%');
-                }
-            });
         }
 
         $paginatedTasksForMetrics = $queryForTable->latest('updated_at')->paginate(10);
@@ -218,11 +184,9 @@ class AnalyticsBoard extends Component
         foreach ($paginatedTasksForMetrics as $task) {
             $platforms = $this->parsePlatforms($task->platform);
             $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
-            
             $task->parsed_platforms = $platforms;
             
-            $taskTotalViews = 0;
-            $taskTotalEngagements = 0;
+            $taskTotalViews = 0; $taskTotalEngagements = 0;
             
             foreach ($platforms as $plat) {
                 if (in_array($plat, $this->socialPlatforms)) {
@@ -245,7 +209,8 @@ class AnalyticsBoard extends Component
             'chartLabels' => array_keys($platformCounts),
             'chartContentCount' => array_values($platformCounts),
             'chartER' => array_values($finalPlatformER),
-            'socialPlatforms' => $this->socialPlatforms
+            'socialPlatforms' => $this->socialPlatforms,
+            'totalEmailsSent' => $totalEmailsSent, // 📧 Dikirim ke tampilan
         ]);
     }
 }
