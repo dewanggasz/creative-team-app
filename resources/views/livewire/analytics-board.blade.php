@@ -36,7 +36,7 @@
 
     <div class="max-w-7xl mx-auto bg-white/95 backdrop-blur-xl border-8 border-white/40 rounded-[2.5rem] sm:rounded-[3.5rem] p-4 sm:p-8 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.1)] mb-20 relative z-10">
         
-        <!-- BAGIAN 1: REPORT TASK -->
+        <!-- BAGIAN 1: REPORT TASK (Kinerja Kru) -->
         <div class="mb-12">
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-yellow-400 rounded-xl border-4 border-yellow-600 flex items-center justify-center text-2xl shadow-sm">🎯</div>
@@ -104,7 +104,6 @@
             @endhasrole
         </div>
 
-        <!-- BAGIAN 2: REPORT SOSMED & EMAIL -->
         <div>
             <div class="flex items-center gap-3 mb-6">
                 <div class="w-12 h-12 bg-pink-500 rounded-xl border-4 border-pink-700 flex items-center justify-center text-2xl shadow-sm">📱</div>
@@ -112,48 +111,119 @@
                 <div class="h-1.5 flex-1 bg-gray-200 rounded-full ml-4"></div>
             </div>
 
-            <!-- KPI EMAIL TERKIRIM (BARU) 📧 -->
-            <div class="mb-8 flex justify-center w-full">
-                <div class="bg-yellow-100 border-4 border-yellow-300 rounded-[2rem] p-4 sm:p-6 shadow-sm flex items-center gap-6 transform hover:scale-105 transition w-full md:w-1/2">
-                    <div class="w-16 h-16 bg-white rounded-full border-4 border-yellow-400 flex items-center justify-center text-3xl shadow-inner shrink-0">📧</div>
-                    <div>
-                        <h3 class="font-black text-yellow-800 uppercase tracking-widest text-xs sm:text-sm">Total Email Marketing</h3>
-                        <p class="font-black text-yellow-600 text-3xl sm:text-4xl leading-none mt-1">{{ number_format($totalEmailsSent) }} <span class="text-sm">Terkirim</span></p>
+            <!-- KATEGORI KARTU 3 PILAR DEPARTEMEN (YANG DIPERBARUI) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-10">
+                
+                <!-- Kartu Kiri: Sosmed & Digital (Ungu) -->
+                <div class="bg-purple-100 border-4 border-purple-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
+                    <div class="flex items-center gap-4 border-b-2 border-purple-200 pb-3 mb-3">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-purple-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">📱</div>
+                        <div>
+                            <h3 class="font-black text-purple-800 uppercase tracking-widest text-[10px] sm:text-xs">Sosmed & Web</h3>
+                            <p class="font-black text-purple-600 text-2xl sm:text-3xl leading-none mt-1">{{ $stats['digital']['total'] }} <span class="text-[10px] sm:text-xs uppercase tracking-wide">Total Misi</span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center mt-auto">
+                        <div class="bg-purple-50 rounded-lg py-1 border border-purple-200">
+                            <span class="block font-black text-sm sm:text-base text-purple-700">{{ $stats['digital']['available'] }}</span>
+                            <span class="text-[8px] font-bold text-purple-500 uppercase">Available</span>
+                        </div>
+                        <div class="bg-purple-200 rounded-lg py-1 border border-purple-300">
+                            <span class="block font-black text-sm sm:text-base text-purple-800">{{ $stats['digital']['progress'] }}</span>
+                            <span class="text-[8px] font-bold text-purple-600 uppercase">Proses</span>
+                        </div>
+                        <div class="bg-purple-500 rounded-lg py-1 border border-purple-600 text-white">
+                            <span class="block font-black text-sm sm:text-base">{{ $stats['digital']['completed'] }}</span>
+                            <span class="text-[8px] font-bold uppercase">Selesai</span>
+                        </div>
                     </div>
                 </div>
+
+                <!-- Kartu Tengah: Email Marketing (Kuning) -->
+                <div class="bg-yellow-100 border-4 border-yellow-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
+                    <div class="flex items-center gap-4 border-b-2 border-yellow-200 pb-3 mb-3">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-yellow-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">📧</div>
+                        <div>
+                            <h3 class="font-black text-yellow-800 uppercase tracking-widest text-[10px] sm:text-xs">Email Marketing</h3>
+                            <p class="font-black text-yellow-600 text-2xl sm:text-3xl leading-none mt-1">{{ $stats['email']['total'] }} <span class="text-[10px] sm:text-xs uppercase tracking-wide">Total Misi</span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center mb-2">
+                        <div class="bg-yellow-50 rounded-lg py-1 border border-yellow-200"><span class="block font-black text-sm text-yellow-700">{{ $stats['email']['available'] }}</span><span class="text-[8px] font-bold text-yellow-600 uppercase">Avail</span></div>
+                        <div class="bg-yellow-200 rounded-lg py-1 border border-yellow-400"><span class="block font-black text-sm text-yellow-800">{{ $stats['email']['progress'] }}</span><span class="text-[8px] font-bold text-yellow-700 uppercase">Proses</span></div>
+                        <div class="bg-yellow-500 rounded-lg py-1 border border-yellow-600 text-yellow-900"><span class="block font-black text-sm">{{ $stats['email']['completed'] }}</span><span class="text-[8px] font-black uppercase">Selesai</span></div>
+                    </div>
+                    <div class="mt-auto bg-white rounded-lg p-1 text-center border-2 border-yellow-200 shadow-inner">
+                        <span class="text-[9px] sm:text-[10px] font-black text-yellow-700 uppercase">Total Terkirim: {{ number_format($stats['email']['sent']) }} Emails</span>
+                    </div>
+                </div>
+
+                <!-- Kartu Kanan: Internal & Print (Teal) -->
+                <div class="bg-teal-100 border-4 border-teal-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
+                    <div class="flex items-center gap-4 border-b-2 border-teal-200 pb-3 mb-3">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-teal-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">🎨</div>
+                        <div>
+                            <h3 class="font-black text-teal-800 uppercase tracking-widest text-[10px] sm:text-xs">Desain Internal</h3>
+                            <p class="font-black text-teal-600 text-2xl sm:text-3xl leading-none mt-1">{{ $stats['internal']['total'] }} <span class="text-[10px] sm:text-xs uppercase tracking-wide">Total Misi</span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center mt-auto">
+                        <div class="bg-teal-50 rounded-lg py-1 border border-teal-200">
+                            <span class="block font-black text-sm sm:text-base text-teal-700">{{ $stats['internal']['available'] }}</span>
+                            <span class="text-[8px] font-bold text-teal-500 uppercase">Available</span>
+                        </div>
+                        <div class="bg-teal-200 rounded-lg py-1 border border-teal-300">
+                            <span class="block font-black text-sm sm:text-base text-teal-800">{{ $stats['internal']['progress'] }}</span>
+                            <span class="text-[8px] font-bold text-teal-600 uppercase">Proses</span>
+                        </div>
+                        <div class="bg-teal-500 rounded-lg py-1 border border-teal-600 text-white">
+                            <span class="block font-black text-sm sm:text-base">{{ $stats['internal']['completed'] }}</span>
+                            <span class="text-[8px] font-bold uppercase">Selesai</span>
+                        </div>
+                    </div>
+                </div>
+
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-                <div class="bg-gray-50 border-4 border-gray-200 rounded-3xl p-6 shadow-sm"><h3 class="text-center font-black text-gray-600 uppercase mb-4 border-b-2 border-gray-200 pb-2 tracking-widest">Distribusi Sosmed</h3><div class="relative w-full h-[250px]" wire:ignore><canvas id="contentCountChart"></canvas></div></div>
-                <div class="bg-gray-50 border-4 border-gray-200 rounded-3xl p-6 shadow-sm"><h3 class="text-center font-black text-gray-600 uppercase mb-4 border-b-2 border-gray-200 pb-2 tracking-widest">Rata-Rata ER (%)</h3><div class="relative w-full h-[250px]" wire:ignore><canvas id="erChart"></canvas></div></div>
+                <div class="bg-gray-50 border-4 border-gray-200 rounded-3xl p-6 shadow-sm">
+                    <h3 class="text-center font-black text-gray-600 uppercase mb-4 border-b-2 border-gray-200 pb-2 tracking-widest">Distribusi Sosmed</h3>
+                    <div class="relative w-full h-[250px]" wire:ignore><canvas id="contentCountChart"></canvas></div>
+                </div>
+                <div class="bg-gray-50 border-4 border-gray-200 rounded-3xl p-6 shadow-sm">
+                    <h3 class="text-center font-black text-gray-600 uppercase mb-4 border-b-2 border-gray-200 pb-2 tracking-widest">Rata-Rata ER (%)</h3>
+                    <div class="relative w-full h-[250px]" wire:ignore><canvas id="erChart"></canvas></div>
+                </div>
             </div>
 
             <div class="bg-white border-4 border-blue-200 rounded-3xl overflow-hidden shadow-[0_10px_0_#bfdbfe]">
                 <div class="bg-blue-100 p-4 sm:p-5 border-b-4 border-blue-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                    <h3 class="font-black text-blue-900 uppercase tracking-wide">Analisis Detail</h3>
+                    <h3 class="font-black text-blue-900 uppercase tracking-wide">Analisis Detail (Data Input)</h3>
                     <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <span class="text-xs font-bold text-blue-800 uppercase whitespace-nowrap">Filter:</span>
+                        <span class="text-xs font-bold text-blue-800 uppercase whitespace-nowrap">Filter Tabel:</span>
                         <select wire:model.live="filterPlatform" class="w-full sm:w-auto bg-white border-2 border-blue-300 rounded-lg px-3 py-1.5 font-bold text-blue-900 text-xs focus:outline-none focus:border-blue-500 shadow-sm cursor-pointer">
-                            <option value="All">Semua</option>
+                            <option value="All">Tampilkan Semua</option>
                             <option value="Email">Email Only</option>
                             @foreach($socialPlatforms as $p) <option value="{{ $p }}">{{ $p }}</option> @endforeach
                         </select>
                     </div>
                 </div>
 
-                <div class="overflow-x-auto w-full">
-                    <table class="w-full text-left border-collapse">
+                <div class="overflow-hidden w-full">
+                    <!-- Ubah min-w-max menjadi table-fixed -->
+                    <table class="w-full table-fixed text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-50 border-b-4 border-gray-200">
-                                <th class="p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs">Misi / Konten</th>
-                                <th class="p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs text-center border-l-2 border-gray-200">ER Avg</th>
-                                @if($isSuperAdmin) <th class="p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs border-l-2 border-gray-200">Input Data (Bos Only)</th> @endif
+                                <!-- Tambahkan persentase lebar w-[30%] dan w-[15%] agar proporsional -->
+                                <th class="w-1/3 sm:w-[30%] p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs">Misi / Konten</th>
+                                <th class="w-1/4 sm:w-[15%] p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs text-center border-l-2 border-gray-200">Total ER Avg</th>
+                                @if($isSuperAdmin) <th class="w-auto p-4 text-gray-500 font-black uppercase text-[10px] sm:text-xs border-l-2 border-gray-200">Input Data Per-Platform (Admin Only)</th> @endif
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($paginatedTasksForMetrics as $task)
                                 <tr class="border-b-2 border-gray-100 hover:bg-blue-50/50 transition">
-                                    <td class="p-4 align-top w-1/4">
+                                    <td class="p-4 align-top">
                                         <p class="font-black text-gray-800 text-sm sm:text-base leading-tight">{{ $task->title }}</p>
                                         <p class="text-[10px] font-bold text-gray-400 mt-1 uppercase">PIC: {{ $task->assignee?->name ?? 'Mantan Player' }}</p>
                                         <div class="mt-2 flex flex-wrap gap-1">
@@ -164,33 +234,44 @@
                                             @endforeach
                                         </div>
                                     </td>
-                                    <td class="p-4 align-top text-center border-l-2 border-gray-100 w-[100px]">
+                                    
+                                    <td class="p-4 align-top text-center border-l-2 border-gray-100">
                                         <div class="bg-{{ $task->calculated_er > 3 ? 'green' : 'gray' }}-100 text-{{ $task->calculated_er > 3 ? 'green' : 'gray' }}-800 border-2 border-{{ $task->calculated_er > 3 ? 'green' : 'gray' }}-300 font-black text-sm px-3 py-1.5 rounded-xl shadow-inner inline-block mt-2">
                                             {{ count(array_intersect($task->parsed_platforms, $socialPlatforms)) > 0 ? $task->calculated_er . '%' : '-' }}
                                         </div>
                                     </td>
+                                    
                                     @if($isSuperAdmin)
                                         <td class="p-4 bg-gray-50/50 border-l-2 border-gray-100 align-top">
                                             <div class="flex flex-col gap-3">
                                                 @foreach($task->parsed_platforms as $plat)
                                                     @if(in_array($plat, $socialPlatforms))
-                                                        <div class="bg-white p-3 rounded-2xl border-2 border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center gap-3 justify-between">
-                                                            <div class="flex items-center gap-2 shrink-0"><span class="text-xl">{{ $plat == 'Instagram' ? '📸' : ($plat == 'TikTok' ? '🎵' : '🌐') }}</span><span class="font-black text-gray-700 uppercase text-[10px]">{{ $plat }}</span></div>
-                                                            <div class="flex flex-row flex-wrap items-center gap-2 md:gap-4 w-full md:justify-end">
-                                                                <div class="flex flex-col items-center"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">👁️ Views</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.views" class="w-14 sm:w-20 bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center"></div>
-                                                                <div class="flex flex-col items-center"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">❤️ Likes</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.likes" class="w-14 sm:w-20 bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center"></div>
-                                                                <div class="flex flex-col items-center"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">💬 Komen</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.comments" class="w-14 sm:w-20 bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center"></div>
+                                                        <div class="bg-white p-3 rounded-2xl border-2 border-gray-200 shadow-sm flex flex-col xl:flex-row xl:items-center gap-3 justify-between hover:border-blue-300 transition-colors">
+                                                            
+                                                            <div class="flex items-center gap-2 shrink-0">
+                                                                <span class="text-xl">{{ $plat == 'Instagram' ? '📸' : ($plat == 'TikTok' ? '🎵' : '🌐') }}</span>
+                                                                <div class="flex flex-col">
+                                                                    <span class="font-black text-gray-700 uppercase text-[10px]">{{ $plat }}</span>
+                                                                    <span class="font-black text-[9px] text-green-700 bg-green-100 px-1.5 py-0.5 rounded-md border border-green-300 mt-0.5 w-max">ER: {{ $task->platform_ers[$plat] ?? 0 }}%</span>
+                                                                </div>
+                                                            </div>
+
+                                                            <!-- Container input ini akan otomatis turun ke bawah (wrap) berkat class w-full xl:w-auto -->
+                                                            <div class="flex flex-row flex-wrap items-center gap-2 md:gap-4 w-full xl:w-auto xl:justify-end">
+                                                                <div class="flex flex-col items-center flex-1 min-w-[60px]"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">👁️ Views</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.views" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center focus:border-blue-500 outline-none transition"></div>
+                                                                <div class="flex flex-col items-center flex-1 min-w-[60px]"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">❤️ Likes</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.likes" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center focus:border-blue-500 outline-none transition"></div>
+                                                                <div class="flex flex-col items-center flex-1 min-w-[60px]"><label class="text-[8px] font-bold text-gray-400 uppercase mb-0.5">💬 Komen</label><input type="number" wire:model="metrics.{{ $task->id }}.{{ $plat }}.comments" class="w-full bg-gray-50 border-2 border-gray-300 rounded-lg px-1 sm:px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center focus:border-blue-500 outline-none transition"></div>
                                                             </div>
                                                         </div>
                                                     @elseif($plat === 'Email')
-                                                        <!-- FORM KHUSUS EMAIL (BARU) 📧 -->
-                                                        <div class="bg-yellow-50 p-3 rounded-2xl border-2 border-yellow-200 shadow-sm flex flex-col md:flex-row md:items-center gap-3 justify-between">
+                                                        <div class="bg-yellow-50 p-3 rounded-2xl border-2 border-yellow-200 shadow-sm flex flex-col md:flex-row md:items-center gap-3 justify-between hover:border-yellow-400 transition-colors">
                                                             <div class="flex items-center gap-2 shrink-0"><span class="text-xl">📧</span><span class="font-black text-yellow-800 uppercase text-[10px]">EMAIL</span></div>
-                                                            <div class="flex flex-col items-center"><label class="text-[8px] font-bold text-yellow-700 uppercase mb-0.5">Terkirim (Sent)</label><input type="number" wire:model="metrics.{{ $task->id }}.Email.sent" class="w-20 sm:w-24 bg-white border-2 border-yellow-400 rounded-lg px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center focus:border-yellow-600 outline-none"></div>
+                                                            <div class="flex flex-col items-center w-full md:w-auto"><label class="text-[8px] font-bold text-yellow-700 uppercase mb-0.5">Terkirim (Sent)</label><input type="number" wire:model="metrics.{{ $task->id }}.Email.sent" class="w-full md:w-24 bg-white border-2 border-yellow-400 rounded-lg px-2 py-1 text-xs sm:text-sm font-black text-gray-700 text-center focus:border-yellow-600 outline-none transition"></div>
                                                         </div>
                                                     @endif
                                                 @endforeach
-                                                <button wire:click="saveMetrics({{ $task->id }})" class="mt-2 self-end bg-blue-500 border-b-4 border-blue-700 text-white px-4 py-2 rounded-xl font-black uppercase text-[10px] hover:bg-blue-400 active:translate-y-1 active:border-b-0 transition flex items-center gap-2 shrink-0">
+                                                
+                                                <button wire:click="saveMetrics({{ $task->id }})" class="mt-2 self-end bg-blue-500 border-b-4 border-blue-700 text-white px-4 py-2 rounded-xl font-black uppercase text-[10px] hover:bg-blue-400 active:translate-y-1 active:border-b-0 transition flex items-center gap-2 shrink-0 cursor-pointer">
                                                     <span>💾 SIMPAN METRIK</span><span wire:loading wire:target="saveMetrics({{ $task->id }})">⏳</span>
                                                 </button>
                                             </div>
@@ -198,29 +279,61 @@
                                     @endif
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="p-10 text-center font-bold text-gray-400 text-sm">Belum ada data.</td></tr>
+                                <tr><td colspan="3" class="p-10 text-center font-bold text-gray-400 text-sm">Belum ada data untuk kriteria tersebut.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                @if($paginatedTasksForMetrics->hasPages()) <div class="p-4 border-t-4 border-gray-200 bg-gray-50">{{ $paginatedTasksForMetrics->links(data: ['scrollTo' => false]) }}</div> @endif
+                
+                @if($paginatedTasksForMetrics->hasPages()) 
+                    <div class="p-4 border-t-4 border-gray-200 bg-gray-50">
+                        {{ $paginatedTasksForMetrics->links(data: ['scrollTo' => false]) }}
+                    </div> 
+                @endif
             </div>
         </div>
     </div>
 
-    <!-- SCRIPT CHART.JS -->
-    <div id="chartDataContainer" class="hidden" data-labels="{{ json_encode($chartLabels) }}" data-counts="{{ json_encode($chartContentCount) }}" data-ers="{{ json_encode($chartER) }}"></div>
+    <!-- PENYIMPANAN DATA JSON ANTI-BENTROK -->
+    <script type="application/json" id="chartLabelsData">{!! json_encode($chartLabels) !!}</script>
+    <script type="application/json" id="chartCountsData">{!! json_encode($chartContentCount) !!}</script>
+    <script type="application/json" id="chartErsData">{!! json_encode($chartER) !!}</script>
+
+    <!-- SCRIPT CHART ALPINE.JS -->
     <div x-data="{
-        countChart: null, erChart: null,
-        init() { this.renderCharts(); Livewire.hook('commit', ({ component, succeed }) => { succeed(() => { setTimeout(() => { this.renderCharts(); }, 150); }) }) },
+        countChart: null, 
+        erChart: null,
+        init() { 
+            this.renderCharts(); 
+            Livewire.hook('commit', ({ component, succeed }) => { 
+                succeed(() => { setTimeout(() => { this.renderCharts(); }, 150); }) 
+            }) 
+        },
         renderCharts() {
-            if(this.countChart) this.countChart.destroy(); if(this.erChart) this.erChart.destroy();
-            const container = document.getElementById('chartDataContainer'); if(!container) return;
-            const labels = JSON.parse(container.getAttribute('data-labels')); const counts = JSON.parse(container.getAttribute('data-counts')); const ers = JSON.parse(container.getAttribute('data-ers'));
+            if(this.countChart) this.countChart.destroy(); 
+            if(this.erChart) this.erChart.destroy();
+            
+            const labels = JSON.parse(document.getElementById('chartLabelsData').textContent);
+            const counts = JSON.parse(document.getElementById('chartCountsData').textContent);
+            const ers = JSON.parse(document.getElementById('chartErsData').textContent);
+            
             const ctx1 = document.getElementById('contentCountChart');
-            if(ctx1) { this.countChart = new Chart(ctx1, { type: 'doughnut', data: { labels: labels, datasets: [{ data: counts, backgroundColor: ['#3b82f6', '#ec4899', '#ef4444', '#f59e0b', '#000000', '#0ea5e9'], borderWidth: 4, hoverOffset: 6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: {font: {family: 'Nunito', weight: 'bold', size: 11}, padding: 20} } }, cutout: '65%' } }); }
+            if(ctx1 && labels.length !== 0) { 
+                this.countChart = new Chart(ctx1, { 
+                    type: 'doughnut', 
+                    data: { labels: labels, datasets: [{ data: counts, backgroundColor: ['#3b82f6', '#ec4899', '#ef4444', '#f59e0b', '#000000', '#0ea5e9'], borderWidth: 4, hoverOffset: 6 }] }, 
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: {font: {family: 'Nunito', weight: 'bold', size: 11}, padding: 20} } }, cutout: '65%' } 
+                }); 
+            }
+            
             const ctx2 = document.getElementById('erChart');
-            if(ctx2) { this.erChart = new Chart(ctx2, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Avg ER (%)', data: ers, backgroundColor: '#8b5cf6', borderColor: '#6d28d9', borderWidth: 2, borderRadius: 6, barPercentage: 0.6 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#e5e7eb', borderDash: [5, 5] }, ticks: { font: { family: 'Nunito', weight: 'bold' } } }, x: { grid: { display: false }, ticks: { font: { family: 'Nunito', weight: 'bold' } } } } }); }
+            if(ctx2 && labels.length !== 0) { 
+                this.erChart = new Chart(ctx2, { 
+                    type: 'bar', 
+                    data: { labels: labels, datasets: [{ label: 'Avg ER (%)', data: ers, backgroundColor: '#8b5cf6', borderColor: '#6d28d9', borderWidth: 2, borderRadius: 6, barPercentage: 0.6 }] }, 
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#e5e7eb', borderDash: [5, 5] }, ticks: { font: { family: 'Nunito', weight: 'bold' } } }, x: { grid: { display: false }, ticks: { font: { family: 'Nunito', weight: 'bold' } } } } } 
+                }); 
+            }
         }
     }"></div>
 </div>

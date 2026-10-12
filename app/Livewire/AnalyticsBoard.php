@@ -21,7 +21,6 @@ class AnalyticsBoard extends Component
     public $filterPlatform = 'All';
 
     public $metrics = [];
-    // Sosmed untuk hitungan ER:
     public $socialPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn'];
     
     public $selectedUserId = null;
@@ -57,11 +56,8 @@ class AnalyticsBoard extends Component
                         'comments' => $savedMetrics[$plat]['comments'] ?? 0,
                     ];
                 }
-                // Jika itu Email, masukkan metrik sent (terkirim) agar form input Admin terisi
                 if ($plat === 'Email') {
-                    $this->metrics[$task->id]['Email'] = [
-                        'sent' => $savedMetrics['Email']['sent'] ?? 0,
-                    ];
+                    $this->metrics[$task->id]['Email'] = ['sent' => $savedMetrics['Email']['sent'] ?? 0];
                 }
             }
         }
@@ -122,34 +118,70 @@ class AnalyticsBoard extends Component
             }
         } else {
             $myStats = [
-                'completed' => Task::where('assignee_id', $user->id)->where('status', 'Completed')
-                                   ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'in_progress' => Task::where('assignee_id', $user->id)->where('status', 'In Progress')
-                                     ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'submitted' => Task::where('assignee_id', $user->id)->where('status', 'Submitted')
-                                   ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'total_earned' => Task::where('assignee_id', $user->id)->where('status', 'Completed')
-                                      ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->sum('reward_coins') ?? 0,
+                'completed' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
+                'in_progress' => Task::where('assignee_id', $user->id)->where('status', 'In Progress')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
+                'submitted' => Task::where('assignee_id', $user->id)->where('status', 'Submitted')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
+                'total_earned' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->sum('reward_coins') ?? 0,
             ];
         }
 
-        $allCompletedTasks = Task::where('status', 'Completed')
-            ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))
-            ->latest()->get();
+        // ==========================================
+        // 1. DATA KARTU DETAIL (ALL TASKS)
+        // ==========================================
+        // Untuk laporan kartu, kita ambil semua tugas (Available, In Progress, Submitted, Completed) di periode ini
+        $allTasksForCards = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->get();
 
+        $stats = [
+            'digital' => ['total' => 0, 'completed' => 0, 'progress' => 0, 'available' => 0],
+            'email' => ['total' => 0, 'completed' => 0, 'progress' => 0, 'available' => 0, 'sent' => 0],
+            'internal' => ['total' => 0, 'completed' => 0, 'progress' => 0, 'available' => 0],
+        ];
+
+        $digitalPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Website'];
+        $internalPlatforms = ['Internal Design', 'Print Out'];
+
+        foreach ($allTasksForCards as $task) {
+            $platforms = $this->parsePlatforms($task->platform);
+            $status = $task->status;
+
+            $isDigital = count(array_intersect($platforms, $digitalPlatforms)) > 0;
+            $isEmail = in_array('Email', $platforms);
+            $isInternal = count(array_intersect($platforms, $internalPlatforms)) > 0;
+
+            if ($isDigital) {
+                $stats['digital']['total']++;
+                if ($status === 'Completed') $stats['digital']['completed']++;
+                elseif (in_array($status, ['In Progress', 'Submitted'])) $stats['digital']['progress']++;
+                elseif ($status === 'Available') $stats['digital']['available']++;
+            }
+            if ($isEmail) {
+                $stats['email']['total']++;
+                if ($status === 'Completed') {
+                    $stats['email']['completed']++;
+                    $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+                    $stats['email']['sent'] += ($savedMetrics['Email']['sent'] ?? 0);
+                }
+                elseif (in_array($status, ['In Progress', 'Submitted'])) $stats['email']['progress']++;
+                elseif ($status === 'Available') $stats['email']['available']++;
+            }
+            if ($isInternal) {
+                $stats['internal']['total']++;
+                if ($status === 'Completed') $stats['internal']['completed']++;
+                elseif (in_array($status, ['In Progress', 'Submitted'])) $stats['internal']['progress']++;
+                elseif ($status === 'Available') $stats['internal']['available']++;
+            }
+        }
+
+        // ==========================================
+        // 2. DATA CHART & TABEL (ONLY COMPLETED)
+        // ==========================================
+        $completedTasksForMetrics = $allTasksForCards->where('status', 'Completed');
+        
         $platformCounts = []; $platformERData = []; 
-        $totalEmailsSent = 0; // 📧 Variabel khusus untuk KPI Email
-
-        foreach ($allCompletedTasks as $task) {
+        foreach ($completedTasksForMetrics as $task) {
             $platforms = $this->parsePlatforms($task->platform);
             $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
-            
-            // Proses Email (Tidak masuk ke grafik ER)
-            if (in_array('Email', $platforms)) {
-                $totalEmailsSent += ($savedMetrics['Email']['sent'] ?? 0);
-            }
 
-            // Proses Sosmed
             foreach ($platforms as $plat) {
                 if (in_array($plat, $this->socialPlatforms)) {
                     if (!isset($platformCounts[$plat])) {
@@ -157,10 +189,8 @@ class AnalyticsBoard extends Component
                         $platformERData[$plat] = ['views' => 0, 'engagements' => 0];
                     }
                     $platformCounts[$plat]++;
-
                     $pViews = $savedMetrics[$plat]['views'] ?? 0;
                     $pEngage = ($savedMetrics[$plat]['likes'] ?? 0) + ($savedMetrics[$plat]['comments'] ?? 0);
-
                     $platformERData[$plat]['views'] += $pViews;
                     $platformERData[$plat]['engagements'] += $pEngage;
                 }
@@ -172,13 +202,11 @@ class AnalyticsBoard extends Component
             $finalPlatformER[$plat] = $data['views'] > 0 ? round(($data['engagements'] / $data['views']) * 100, 2) : 0;
         }
 
-        $queryForTable = Task::where('status', 'Completed')
-            ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
-
+        // Pagination untuk Tabel
+        $queryForTable = Task::where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
         if ($this->filterPlatform !== 'All') {
             $queryForTable->where('platform', 'like', '%' . $this->filterPlatform . '%');
         }
-
         $paginatedTasksForMetrics = $queryForTable->latest('updated_at')->paginate(10);
 
         foreach ($paginatedTasksForMetrics as $task) {
@@ -187,6 +215,7 @@ class AnalyticsBoard extends Component
             $task->parsed_platforms = $platforms;
             
             $taskTotalViews = 0; $taskTotalEngagements = 0;
+            $tempPlatformErs = []; 
             
             foreach ($platforms as $plat) {
                 if (in_array($plat, $this->socialPlatforms)) {
@@ -194,8 +223,10 @@ class AnalyticsBoard extends Component
                     $pEngage = ($savedMetrics[$plat]['likes'] ?? 0) + ($savedMetrics[$plat]['comments'] ?? 0);
                     $taskTotalViews += $pViews;
                     $taskTotalEngagements += $pEngage;
+                    $tempPlatformErs[$plat] = $pViews > 0 ? round(($pEngage / $pViews) * 100, 2) : 0;
                 }
             }
+            $task->platform_ers = $tempPlatformErs;
             $task->calculated_er = $taskTotalViews > 0 ? round(($taskTotalEngagements / $taskTotalViews) * 100, 2) : 0;
         }
 
@@ -210,7 +241,7 @@ class AnalyticsBoard extends Component
             'chartContentCount' => array_values($platformCounts),
             'chartER' => array_values($finalPlatformER),
             'socialPlatforms' => $this->socialPlatforms,
-            'totalEmailsSent' => $totalEmailsSent, // 📧 Dikirim ke tampilan
+            'stats' => $stats, // <-- DATA KARTU BARU
         ]);
     }
 }
