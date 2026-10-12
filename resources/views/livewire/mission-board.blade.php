@@ -96,7 +96,34 @@
         </div>
 
         <div class="col-span-1 lg:col-span-2 flex flex-col h-full">
-            <div class="space-y-4 flex-1">
+            
+            <!-- --- KONTROL FILTER & TAMPILAN BARU --- -->
+            <div class="bg-white border-4 border-gray-200 rounded-2xl p-4 shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <select wire:model.live="filterStatus" class="bg-gray-50 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-gray-700 focus:outline-none focus:border-blue-400 text-xs sm:text-sm uppercase cursor-pointer transition">
+                        <option value="all">Semua Misi</option>
+                        <option value="Available">🟢 Available</option>
+                        <option value="In Progress">⏳ In Progress</option>
+                        <option value="Submitted">📤 Submitted</option>
+                        <option value="Completed">✅ Completed</option>
+                    </select>
+
+                    <select wire:model.live="sortDeadline" class="bg-gray-50 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-gray-700 focus:outline-none focus:border-blue-400 text-xs sm:text-sm uppercase cursor-pointer transition">
+                        <option value="asc">⚡ Deadline Tercepat</option>
+                        <option value="desc">🐢 Deadline Terlama</option>
+                    </select>
+                </div>
+
+                <div class="flex bg-gray-200 rounded-xl p-1 border-2 border-gray-300 shrink-0">
+                    <button wire:click="$set('viewType', 'list')" class="px-4 py-1.5 rounded-lg font-black text-sm uppercase transition {{ $viewType === 'list' ? 'bg-white text-blue-600 shadow-sm border border-gray-300' : 'text-gray-500 hover:text-gray-700' }}">List ☰</button>
+                    <button wire:click="$set('viewType', 'grid')" class="px-4 py-1.5 rounded-lg font-black text-sm uppercase transition {{ $viewType === 'grid' ? 'bg-white text-blue-600 shadow-sm border border-gray-300' : 'text-gray-500 hover:text-gray-700' }}">Grid ⊞</button>
+                </div>
+            </div>
+            <!-- --------------------------------------- -->
+
+            <!-- KONTES LIST/GRID TUGAS -->
+            <!-- Tambahkan 'content-start' di sini agar baris grid tidak meregang ke bawah -->
+            <div class="{{ $viewType === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 content-start' : 'flex flex-col space-y-4' }} flex-1">
                 @forelse ($tasks as $task)
                     @php
                         $bgClass = 'bg-white border-gray-300'; 
@@ -106,7 +133,8 @@
                         $taskPlats = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
                     @endphp
 
-                    <div wire:key="task-{{ $task->id }}" class="{{ $bgClass }} relative border-b-[6px] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition transform hover:-translate-y-1 hover:shadow-lg">
+                    <!-- Hapus kelas 'h-full' dari akhir baris class ini -->
+                    <div wire:key="task-{{ $task->id }}" class="{{ $bgClass }} relative border-b-[6px] rounded-2xl p-4 sm:p-5 flex {{ $viewType === 'grid' ? 'flex-col' : 'flex-col xl:flex-row' }} items-start xl:items-center justify-between gap-4 transition transform hover:-translate-y-1 hover:shadow-lg">
                         
                         <!-- TOMBOL HAPUS (Otomatis Bersihkan G-Drive) -->
                         @hasrole('Super Admin')
@@ -115,20 +143,20 @@
                             </button>
                         @endhasrole
 
-                        <div class="flex items-center w-full">
-                            <div class="w-14 h-14 bg-gray-100 rounded-xl border-2 border-gray-300 flex items-center justify-center mr-3 sm:mr-4 shrink-0 shadow-inner">
+                        <div class="flex items-start w-full">
+                            <div class="w-14 h-14 bg-gray-100 rounded-xl border-2 border-gray-300 flex items-center justify-center mr-3 sm:mr-4 shrink-0 shadow-inner mt-1">
                                 <span class="text-3xl">🎯</span>
                             </div>
                             
-                            <div class="flex-1">
-                                <div class="flex items-center gap-2 mb-1">
-                                    <h3 class="font-black text-gray-800 uppercase text-base sm:text-lg leading-tight">{{ $task->title }}</h3>
+                            <div class="flex-1 overflow-hidden w-full">
+                                <div class="flex items-center gap-2 mb-1 w-full">
+                                    <h3 class="font-black text-gray-800 uppercase text-base sm:text-lg leading-tight truncate">{{ $task->title }}</h3>
                                     <span class="flex items-center bg-yellow-100 text-yellow-800 border-2 border-yellow-400 font-black text-[10px] px-2 py-0.5 rounded-full shadow-sm shrink-0">
                                         🪙 {{ $task->reward_coins }}
                                     </span>
                                 </div>
                                 
-                                <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                                <div class="flex items-center space-x-2 flex-wrap gap-y-1 w-full">
                                     <span class="px-2 py-0.5 bg-gray-200 text-gray-700 font-bold text-[10px] sm:text-xs uppercase rounded-md border border-gray-300 shrink-0">
                                         ⏳ {{ \Carbon\Carbon::parse($task->due_date)->format('d M') }}
                                     </span>
@@ -143,7 +171,6 @@
                                     @if(is_array($task->file_path) && count($task->file_path) > 0)
                                         @foreach($task->file_path as $index => $fileData)
                                             @php
-                                                // Cek jika datanya adalah array format baru (ada 'url'), atau format string lama
                                                 $link = is_array($fileData) ? ($fileData['url'] ?? '#') : $fileData;
                                             @endphp
                                             <a href="{{ $link }}" target="_blank" class="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold text-[10px] sm:text-xs uppercase rounded-md border border-blue-300 shrink-0 hover:bg-blue-200 cursor-pointer transition shadow-sm flex items-center gap-1">
@@ -182,70 +209,70 @@
                             </div>
                         </div>
                         
-                        <div class="w-full sm:w-auto text-center shrink-0 flex flex-col gap-2">
+                        <!-- AREA TOMBOL KANAN / BAWAH -->
+                        <div class="{{ $viewType === 'grid' ? 'w-full mt-auto pt-4 border-t-2 border-gray-200' : 'w-full xl:w-auto mt-4 xl:mt-0' }} text-center shrink-0 flex flex-col sm:flex-row xl:flex-col gap-2">
                             
-                            <!-- TOMBOL MASUK KE HALAMAN DETAIL (BARU) -->
-                            <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="w-full bg-purple-100 border-2 border-purple-300 text-purple-700 px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm hover:bg-purple-200 transition cursor-pointer flex items-center justify-center gap-2">
+                            <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-purple-100 border-2 border-purple-300 text-purple-700 px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm hover:bg-purple-200 transition cursor-pointer flex items-center justify-center gap-2">
                                 <span>🔎</span> LIHAT DETAIL
                             </a>
 
                             @if($task->status === 'Available')
-                                <button wire:click="takeMission({{ $task->id }})" class="w-full bg-blue-500 border-b-4 border-blue-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-blue-400 transition cursor-pointer">
+                                <button wire:click="takeMission({{ $task->id }})" class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-blue-500 border-b-4 border-blue-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-blue-400 transition cursor-pointer">
                                     AMBIL MISI 🎮
                                 </button>
                             
                             @elseif($task->status === 'In Progress')
                                 @if(Auth::id() === $task->assignee_id)
-                                    <button wire:click="openSubmitModal({{ $task->id }})" class="w-full bg-orange-500 border-b-4 border-orange-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-orange-400 transition cursor-pointer">
+                                    <button wire:click="openSubmitModal({{ $task->id }})" class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-orange-500 border-b-4 border-orange-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-orange-400 transition cursor-pointer">
                                         KUMPUL TUGAS 📤
                                     </button>
                                 @else
-                                    <span class="bg-gray-200 text-gray-500 border-2 border-gray-300 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block">Dikerjakan Orang</span>
+                                    <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-gray-200 text-gray-500 border-2 border-gray-300 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block">Dikerjakan Orang</span>
                                 @endif
 
                             @elseif($task->status === 'Submitted')
                                 @hasrole('Super Admin')
-                                    <button wire:click="approveMission({{ $task->id }})" class="w-full bg-green-500 border-b-4 border-green-700 text-white px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm active:translate-y-1 active:border-b-0 hover:bg-green-400 transition cursor-pointer">
-                                        APPROVE ✅
-                                    </button>
-                                    <button wire:click="openRevisionModal({{ $task->id }})" class="w-full bg-red-500 border-b-4 border-red-700 text-white px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm active:translate-y-1 active:border-b-0 hover:bg-red-400 transition cursor-pointer">
-                                        MINTA REVISI ⚠️
-                                    </button>
+                                    <div class="{{ $viewType === 'grid' ? 'flex-1 flex gap-2' : 'w-full sm:flex-1 flex gap-2' }}">
+                                        <button wire:click="approveMission({{ $task->id }})" class="flex-1 bg-green-500 border-b-4 border-green-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-green-400 transition cursor-pointer">
+                                            APPROVE ✅
+                                        </button>
+                                        <button wire:click="openRevisionModal({{ $task->id }})" class="flex-1 bg-red-500 border-b-4 border-red-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-red-400 transition cursor-pointer">
+                                            REVISI ⚠️
+                                        </button>
+                                    </div>
                                     
-                                    <div class="mt-2 flex flex-col gap-1">
-                                        <!-- FILE HASIL KARYA KARYAWAN (G-Drive URL) -->
-                                        @if(is_array($task->submission_file_path) && count($task->submission_file_path) > 0)
+                                    @if(is_array($task->submission_file_path) && count($task->submission_file_path) > 0)
+                                        <div class="mt-2 flex flex-col gap-1 w-full">
                                             @foreach($task->submission_file_path as $index => $fileData)
                                                 @php
                                                     $link = is_array($fileData) ? ($fileData['url'] ?? '#') : $fileData;
                                                 @endphp
                                                 <a href="{{ $link }}" target="_blank" class="text-[10px] bg-purple-100 text-purple-700 px-2 py-1 rounded border border-purple-300 font-bold hover:bg-purple-200 transition flex items-center justify-center gap-1 cursor-pointer">
-                                                    <span>🚀</span> Cek Hasil Karya {{ $index + 1 }}
+                                                    <span>🚀</span> Hasil {{ $index + 1 }}
                                                 </a>
                                             @endforeach
-                                        @endif
-                                    </div>
+                                        </div>
+                                    @endif
                                 @else
-                                    <span class="bg-yellow-200 text-yellow-700 border-2 border-yellow-400 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block shadow-inner animate-pulse">Menunggu Review ⏳</span>
+                                    <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-yellow-200 text-yellow-700 border-2 border-yellow-400 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block shadow-inner animate-pulse">Menunggu Review ⏳</span>
                                 @endhasrole
 
                             @elseif($task->status === 'Completed')
-                                <span class="bg-green-100 text-green-700 border-2 border-green-400 px-5 py-2 rounded-xl font-black uppercase text-sm inline-block shadow-inner">
+                                <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-green-100 text-green-700 border-2 border-green-400 px-5 py-2 rounded-xl font-black uppercase text-sm inline-block shadow-inner">
                                     MISI SELESAI 🎉
                                 </span>
                             @endif
                         </div>
                     </div>
                 @empty
-                    <div class="bg-white/50 border-4 border-dashed border-blue-300 rounded-3xl p-10 text-center backdrop-blur-sm">
+                    <div class="col-span-full bg-white/50 border-4 border-dashed border-blue-300 rounded-3xl p-10 text-center backdrop-blur-sm">
                         <span class="text-5xl mb-4 block">🏜️</span>
                         <h3 class="text-xl font-black text-blue-900 uppercase">Belum Ada Misi</h3>
-                        <p class="text-blue-700 font-bold mt-2">Komandan belum menjatuhkan misi baru.</p>
+                        <p class="text-blue-700 font-bold mt-2">Tidak ada tugas yang sesuai dengan kriteria filter.</p>
                     </div>
                 @endforelse
             </div>
             
-            <!-- PAGINASI (Navigation Keren Livewire) -->
             <div class="mt-6">
                 {{ $tasks->links(data: ['scrollTo' => false]) }}
             </div>

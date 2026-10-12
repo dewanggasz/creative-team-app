@@ -19,6 +19,12 @@ class MissionBoard extends Component
 {
     use WithFileUploads, WithPagination;
 
+    // --- PROPERTI FILTER & TAMPILAN (BARU) ---
+    public $viewType = 'list'; // 'list' atau 'grid'
+    public $filterStatus = 'all'; // 'all', 'Available', 'In Progress', 'Submitted', 'Completed'
+    public $sortDeadline = 'asc'; // 'asc' (tercepat), 'desc' (terlama)
+
+    // --- PROPERTI FORM & MODAL ASLI ---
     public $title = '';
     public $platform = []; 
     public $due_date = '';
@@ -34,6 +40,11 @@ class MissionBoard extends Component
 
     public $showRevisionModal = false;
     public $revisionNotes = '';
+
+    // --- LOGIKA RESET PAGINASI SAAT FILTER BERUBAH ---
+    public function updatingFilterStatus() { $this->resetPage(); }
+    public function updatingSortDeadline() { $this->resetPage(); }
+    public function updatingViewType() { $this->resetPage(); }
 
     public function createMission()
     {
@@ -251,8 +262,24 @@ class MissionBoard extends Component
 
     public function render()
     {
-        // Fitur Paginasi Diaktifkan (10 Misi per Halaman)
-        $tasks = Task::with('assignee')->latest()->paginate(10);
+        $query = Task::with('assignee');
+
+        // Filter Berdasarkan Status
+        if ($this->filterStatus !== 'all') {
+            $query->where('status', $this->filterStatus);
+        }
+
+        // Sortir Berdasarkan Deadline
+        if ($this->sortDeadline === 'asc') {
+            $query->orderBy('due_date', 'asc'); // Tercepat
+        } elseif ($this->sortDeadline === 'desc') {
+            $query->orderBy('due_date', 'desc'); // Terlama
+        } else {
+            $query->latest();
+        }
+
+        $tasks = $query->paginate(10);
+        
         return view('livewire.mission-board', ['tasks' => $tasks]);
     }
 }
