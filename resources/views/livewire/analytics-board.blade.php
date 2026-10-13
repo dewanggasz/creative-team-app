@@ -18,20 +18,31 @@
         </div>
     </div>
 
-    <div class="max-w-6xl mx-auto mb-8 flex justify-center relative z-10 px-2 sm:px-0">
-        <div class="bg-white/90 backdrop-blur-sm border-4 border-blue-200 rounded-2xl p-3 shadow-sm flex flex-col sm:flex-row items-center gap-3">
+    <!-- AREA FILTER & TOMBOL PDF -->
+    <div class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-center items-center gap-4 relative z-10 px-4 sm:px-0">
+        
+        <!-- Filter Waktu -->
+        <div class="bg-white/90 backdrop-blur-sm border-4 border-blue-200 rounded-2xl p-3 shadow-sm flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
             <label class="font-black text-blue-900 uppercase text-sm flex items-center gap-2"><span class="text-lg">⏳</span> Filter Waktu:</label>
-            <select wire:model.live="filterPeriod" class="bg-blue-50 border-2 border-blue-300 rounded-xl px-4 py-2 font-black text-blue-800 focus:outline-none focus:border-blue-500 transition cursor-pointer text-xs sm:text-sm uppercase shadow-inner">
+            <select wire:model.live="filterPeriod" class="bg-blue-50 border-2 border-blue-300 rounded-xl px-4 py-2 font-black text-blue-800 focus:outline-none focus:border-blue-500 transition cursor-pointer text-xs sm:text-sm uppercase shadow-inner w-full sm:w-auto">
                 <option value="this_week">Minggu Ini</option><option value="this_month">Bulan Ini</option><option value="all_time">Sepanjang Waktu</option><option value="custom">Pilih Tanggal Bebas</option>
             </select>
             @if($filterPeriod === 'custom')
-                <div class="flex items-center gap-2 mt-2 sm:mt-0 bg-yellow-50 p-1.5 rounded-xl border-2 border-yellow-200">
-                    <input type="date" wire:model.live="startDate" class="bg-white border-2 border-yellow-300 rounded-lg px-2 py-1 font-bold text-gray-700 text-xs focus:outline-none focus:border-yellow-500">
+                <div class="flex items-center gap-2 mt-2 sm:mt-0 bg-yellow-50 p-1.5 rounded-xl border-2 border-yellow-200 w-full sm:w-auto">
+                    <input type="date" wire:model.live="startDate" class="bg-white border-2 border-yellow-300 rounded-lg px-2 py-1 font-bold text-gray-700 text-xs focus:outline-none focus:border-yellow-500 w-full">
                     <span class="font-black text-yellow-600">-</span>
-                    <input type="date" wire:model.live="endDate" class="bg-white border-2 border-yellow-300 rounded-lg px-2 py-1 font-bold text-gray-700 text-xs focus:outline-none focus:border-yellow-500">
+                    <input type="date" wire:model.live="endDate" class="bg-white border-2 border-yellow-300 rounded-lg px-2 py-1 font-bold text-gray-700 text-xs focus:outline-none focus:border-yellow-500 w-full">
                 </div>
             @endif
         </div>
+
+        <!-- TOMBOL EXPORT PDF -->
+        @if($isSuperAdmin)
+            <button wire:click="exportPDF" class="w-full md:w-auto bg-red-500 border-b-4 border-red-700 text-white px-6 py-4 md:py-3 rounded-2xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 hover:bg-red-400 transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                <span wire:loading.remove wire:target="exportPDF">📥 EXPORT PDF</span>
+                <span wire:loading wire:target="exportPDF">MENYIAPKAN PDF... ⏳</span>
+            </button>
+        @endif
     </div>
 
     <div class="max-w-7xl mx-auto bg-white/95 backdrop-blur-xl border-8 border-white/40 rounded-[2.5rem] sm:rounded-[3.5rem] p-4 sm:p-8 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.1)] mb-20 relative z-10">
@@ -134,7 +145,7 @@
                 <div class="bg-green-50 border-4 border-green-300 rounded-[2rem] p-4 sm:p-6 shadow-sm flex flex-col">
                     <h3 class="font-black text-green-800 uppercase tracking-widest text-xs mb-4 border-b-2 border-green-200 pb-2 flex items-center gap-2"><span>📈</span> Top Earner</h3>
                     <div class="space-y-3 flex-1">
-                        @forelse($topCoinPlayers as $idx => $p)
+                        @forelse($topPlayers->take(3) as $idx => $p)
                             <div class="bg-white border-2 border-green-200 p-3 sm:p-4 rounded-xl flex items-center justify-between shadow-sm gap-3">
                                 <div class="flex items-center gap-3 flex-1">
                                     <span class="text-lg sm:text-2xl shrink-0">{{ $idx == 0 ? '🥇' : ($idx == 1 ? '🥈' : '🥉') }}</span>
@@ -157,7 +168,13 @@
                 <div class="bg-red-50 border-4 border-red-300 rounded-[2rem] p-4 sm:p-6 shadow-sm flex flex-col">
                     <h3 class="font-black text-red-800 uppercase tracking-widest text-xs mb-4 border-b-2 border-red-200 pb-2 flex items-center gap-2"><span>📉</span> Perlu Semangat</h3>
                     <div class="space-y-3 flex-1">
-                        @forelse($bottomCoinPlayers as $idx => $p)
+                        @php
+                            $topEarnerIds = $topPlayers->take(3)->pluck('id')->toArray();
+                            $bottomPlayers = collect($topPlayers)->reject(function($p) use ($topEarnerIds) {
+                                return in_array($p->id, $topEarnerIds);
+                            })->sortBy('period_coins')->take(3)->values();
+                        @endphp
+                        @forelse($bottomPlayers as $idx => $p)
                             <div class="bg-white border-2 border-red-200 p-3 sm:p-4 rounded-xl flex items-center justify-between shadow-sm gap-3">
                                 <div class="flex items-center gap-3 flex-1">
                                     <span class="text-lg sm:text-2xl shrink-0">⚠️</span>
@@ -196,10 +213,8 @@
                 <div class="h-1.5 flex-1 bg-gray-200 rounded-full ml-4"></div>
             </div>
 
-            <!-- KATEGORI KARTU 3 PILAR DEPARTEMEN -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-10">
-                
-                <!-- Kartu Kiri: Sosmed & Digital (Ungu) -->
+                <!-- Kartu Digital -->
                 <div class="bg-purple-100 border-4 border-purple-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
                     <div class="flex items-center gap-4 border-b-2 border-purple-200 pb-3 mb-3">
                         <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-purple-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">📱</div>
@@ -209,22 +224,13 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-center mt-auto">
-                        <div class="bg-purple-50 rounded-lg py-1 border border-purple-200">
-                            <span class="block font-black text-sm sm:text-base text-purple-700">{{ $stats['digital']['available'] }}</span>
-                            <span class="text-[8px] font-bold text-purple-500 uppercase">Available</span>
-                        </div>
-                        <div class="bg-purple-200 rounded-lg py-1 border border-purple-300">
-                            <span class="block font-black text-sm sm:text-base text-purple-800">{{ $stats['digital']['progress'] }}</span>
-                            <span class="text-[8px] font-bold text-purple-600 uppercase">Proses</span>
-                        </div>
-                        <div class="bg-purple-500 rounded-lg py-1 border border-purple-600 text-white">
-                            <span class="block font-black text-sm sm:text-base">{{ $stats['digital']['completed'] }}</span>
-                            <span class="text-[8px] font-bold uppercase">Selesai</span>
-                        </div>
+                        <div class="bg-purple-50 rounded-lg py-1 border border-purple-200"><span class="block font-black text-sm sm:text-base text-purple-700">{{ $stats['digital']['available'] }}</span><span class="text-[8px] font-bold text-purple-500 uppercase">Available</span></div>
+                        <div class="bg-purple-200 rounded-lg py-1 border border-purple-300"><span class="block font-black text-sm sm:text-base text-purple-800">{{ $stats['digital']['progress'] }}</span><span class="text-[8px] font-bold text-purple-600 uppercase">Proses</span></div>
+                        <div class="bg-purple-500 rounded-lg py-1 border border-purple-600 text-white"><span class="block font-black text-sm sm:text-base">{{ $stats['digital']['completed'] }}</span><span class="text-[8px] font-bold uppercase">Selesai</span></div>
                     </div>
                 </div>
 
-                <!-- Kartu Tengah: Email Marketing (Kuning) -->
+                <!-- Kartu Email -->
                 <div class="bg-yellow-100 border-4 border-yellow-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
                     <div class="flex items-center gap-4 border-b-2 border-yellow-200 pb-3 mb-3">
                         <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-yellow-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">📧</div>
@@ -243,7 +249,7 @@
                     </div>
                 </div>
 
-                <!-- Kartu Kanan: Internal & Print (Teal) -->
+                <!-- Kartu Internal -->
                 <div class="bg-teal-100 border-4 border-teal-300 rounded-[2rem] p-4 sm:p-5 shadow-sm transform hover:scale-105 transition flex flex-col">
                     <div class="flex items-center gap-4 border-b-2 border-teal-200 pb-3 mb-3">
                         <div class="w-12 h-12 sm:w-14 sm:h-14 bg-white rounded-full border-4 border-teal-400 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">🎨</div>
@@ -253,21 +259,11 @@
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-center mt-auto">
-                        <div class="bg-teal-50 rounded-lg py-1 border border-teal-200">
-                            <span class="block font-black text-sm sm:text-base text-teal-700">{{ $stats['internal']['available'] }}</span>
-                            <span class="text-[8px] font-bold text-teal-500 uppercase">Available</span>
-                        </div>
-                        <div class="bg-teal-200 rounded-lg py-1 border border-teal-300">
-                            <span class="block font-black text-sm sm:text-base text-teal-800">{{ $stats['internal']['progress'] }}</span>
-                            <span class="text-[8px] font-bold text-teal-600 uppercase">Proses</span>
-                        </div>
-                        <div class="bg-teal-500 rounded-lg py-1 border border-teal-600 text-white">
-                            <span class="block font-black text-sm sm:text-base">{{ $stats['internal']['completed'] }}</span>
-                            <span class="text-[8px] font-bold uppercase">Selesai</span>
-                        </div>
+                        <div class="bg-teal-50 rounded-lg py-1 border border-teal-200"><span class="block font-black text-sm sm:text-base text-teal-700">{{ $stats['internal']['available'] }}</span><span class="text-[8px] font-bold text-teal-500 uppercase">Available</span></div>
+                        <div class="bg-teal-200 rounded-lg py-1 border border-teal-300"><span class="block font-black text-sm sm:text-base text-teal-800">{{ $stats['internal']['progress'] }}</span><span class="text-[8px] font-bold text-teal-600 uppercase">Proses</span></div>
+                        <div class="bg-teal-500 rounded-lg py-1 border border-teal-600 text-white"><span class="block font-black text-sm sm:text-base">{{ $stats['internal']['completed'] }}</span><span class="text-[8px] font-bold uppercase">Selesai</span></div>
                     </div>
                 </div>
-
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
@@ -376,16 +372,17 @@
         </div>
     </div>
 
-    <!-- PENYIMPANAN DATA JSON ANTI-BENTROK -->
+    <!-- SCRIPT ALPINE & CHART.JS -->
     <script type="application/json" id="chartLabelsData">{!! json_encode($chartLabels) !!}</script>
     <script type="application/json" id="chartCountsData">{!! json_encode($chartContentCount) !!}</script>
     <script type="application/json" id="chartErsData">{!! json_encode($chartER) !!}</script>
+    
+    <!-- DATA AMAN UNTUK CHART KOIN -->
     @if($isSuperAdmin)
-        <script type="application/json" id="chartCoinLabelsData">{!! json_encode($coinChartLabels ?? []) !!}</script>
-        <script type="application/json" id="chartCoinData">{!! json_encode($coinChartData ?? []) !!}</script>
+        <script type="application/json" id="coinLabelsData">{!! json_encode($topPlayers->pluck('name')) !!}</script>
+        <script type="application/json" id="coinValuesData">{!! json_encode($topPlayers->pluck('period_coins')) !!}</script>
     @endif
 
-    <!-- SCRIPT CHART ALPINE.JS -->
     <div x-data="{
         countChart: null, erChart: null, coinChart: null,
         init() { 
@@ -421,14 +418,16 @@
                 }); 
             }
 
-            const ctx3 = document.getElementById('coinChart');
-            if(ctx3) { 
-                const coinLabelsEl = document.getElementById('chartCoinLabelsData');
-                const coinDataEl = document.getElementById('chartCoinData');
-                if(coinLabelsEl && coinDataEl) {
-                    const coinLabels = JSON.parse(coinLabelsEl.textContent);
-                    const coinData = JSON.parse(coinDataEl.textContent);
-                    if(coinLabels.length !== 0) {
+            @if($isSuperAdmin)
+                const ctx3 = document.getElementById('coinChart');
+                const cL = document.getElementById('coinLabelsData');
+                const cV = document.getElementById('coinValuesData');
+                
+                if(ctx3 && cL && cV) {
+                    const coinLabels = JSON.parse(cL.textContent);
+                    const coinData = JSON.parse(cV.textContent);
+                    
+                    if(coinLabels.length > 0) { 
                         this.coinChart = new Chart(ctx3, { 
                             type: 'bar', 
                             data: { labels: coinLabels, datasets: [{ label: 'Total Pendapatan', data: coinData, backgroundColor: '#eab308', borderColor: '#ca8a04', borderWidth: 2, borderRadius: 6, barPercentage: 0.6 }] }, 
@@ -436,7 +435,7 @@
                         }); 
                     }
                 }
-            }
+            @endif
         }
     }"></div>
 </div>

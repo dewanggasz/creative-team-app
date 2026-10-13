@@ -11,6 +11,7 @@ use App\Models\CoinLog;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf; // Library DOMPDF
 
 #[Layout('layouts.admin')]
 class AnalyticsBoard extends Component
@@ -77,7 +78,134 @@ class AnalyticsBoard extends Component
     public function selectUser($userId)
     {
         $this->selectedUserId = ($this->selectedUserId === $userId) ? null : $userId;
-        $this->resetPage('detailPage'); // Reset paginasi saat ganti user
+        $this->resetPage('detailPage'); 
+    }
+
+    // ==========================================
+    // FUNGSI EKSPORT PDF (PRESENTATION STYLE)
+    // ==========================================
+    public function exportPDF()
+    {
+        if (!Auth::user()->hasRole('Super Admin')) abort(403);
+
+        $start = null; $end = null; $now = Carbon::now();
+        $periodLabel = 'Bulan Ini';
+
+        if ($this->filterPeriod === 'this_week') {
+            $start = $now->copy()->startOfWeek()->format('Y-m-d 00:00:00');
+            $end = $now->copy()->endOfWeek()->format('Y-m-d 23:59:59');
+            $periodLabel = 'Minggu Ini';
+        } elseif ($this->filterPeriod === 'this_month') {
+            $start = $now->copy()->startOfMonth()->format('Y-m-d 00:00:00');
+            $end = $now->copy()->endOfMonth()->format('Y-m-d 23:59:59');
+            $periodLabel = 'Bulan Ini (' . $now->format('F Y') . ')';
+        } elseif ($this->filterPeriod === 'custom' && $this->startDate && $this->endDate) {
+            $start = $this->startDate . ' 00:00:00';
+            $end = $this->endDate . ' 23:59:59';
+            $periodLabel = \Carbon\Carbon::parse($this->startDate)->format('d M Y') . ' - ' . \Carbon\Carbon::parse($this->endDate)->format('d M Y');
+        } elseif ($this->filterPeriod === 'all_time') {
+            $periodLabel = 'Sepanjang Waktu';
+        }
+
+        // 1. Kumpulkan Data Staf (Top Earner)
+        $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
+            ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+            }])
+            ->withSum(['tasks as task_coins' => function($query) use ($start, $end) {
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+            }], 'reward_coins')
+            ->withSum(['coinLogs as manual_coins' => function($query) use ($start, $end) {
+                $query->where('description', '!=', 'Reset otomatis sistem bulanan (Tanggal 3)')
+                      ->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
+            }], 'amount')
+            ->get();
+
+        $topPlayers = $rawPlayers->map(function($player) {
+            $player->period_coins = ($player->task_coins ?? 0) + ($player->manual_coins ?? 0);
+            return $player;
+        })->filter(function($player) { 
+            return $player->completed_tasks > 0 || $player->period_coins != 0; 
+        })->sortByDesc('period_coins')->values();
+
+        // 2. Kumpulkan Data Kampanye & Hitung Chart CSS
+        $allTasksForCards = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->get();
+        $stats = [
+            'digital' => ['total' => 0, 'completed' => 0],
+            'email' => ['total' => 0, 'completed' => 0, 'sent' => 0],
+            'internal' => ['total' => 0, 'completed' => 0],
+        ];
+
+        $digitalPlatforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Website'];
+        $internalPlatforms = ['Internal Design', 'Print Out'];
+        
+        $platformCounts = [];
+        $platformERData = [];
+
+        foreach ($allTasksForCards as $task) {
+            $platforms = $this->parsePlatforms($task->platform);
+            $isDigital = count(array_intersect($platforms, $digitalPlatforms)) > 0;
+            $isEmail = in_array('Email', $platforms);
+            $isInternal = count(array_intersect($platforms, $internalPlatforms)) > 0;
+
+            if ($isDigital) {
+                $stats['digital']['total']++;
+                if ($task->status === 'Completed') $stats['digital']['completed']++;
+            }
+            if ($isEmail) {
+                $stats['email']['total']++;
+                if ($task->status === 'Completed') {
+                    $stats['email']['completed']++;
+                    $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+                    $stats['email']['sent'] += ($savedMetrics['Email']['sent'] ?? 0);
+                }
+            }
+            if ($isInternal) {
+                $stats['internal']['total']++;
+                if ($task->status === 'Completed') $stats['internal']['completed']++;
+            }
+
+            // Data untuk Chart Distribusi
+            if($task->status === 'Completed') {
+                $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+                foreach ($platforms as $plat) {
+                    if (in_array($plat, $this->socialPlatforms)) {
+                        if (!isset($platformCounts[$plat])) {
+                            $platformCounts[$plat] = 0;
+                            $platformERData[$plat] = ['views' => 0, 'engagements' => 0];
+                        }
+                        $platformCounts[$plat]++;
+                        $pViews = $savedMetrics[$plat]['views'] ?? 0;
+                        $pEngage = ($savedMetrics[$plat]['likes'] ?? 0) + ($savedMetrics[$plat]['comments'] ?? 0);
+                        $platformERData[$plat]['views'] += $pViews;
+                        $platformERData[$plat]['engagements'] += $pEngage;
+                    }
+                }
+            }
+        }
+
+        // Kalkulasi Akhir ER untuk Chart
+        $finalPlatformER = [];
+        foreach ($platformERData as $plat => $data) {
+            $finalPlatformER[$plat] = $data['views'] > 0 ? round(($data['engagements'] / $data['views']) * 100, 2) : 0;
+        }
+
+        // Cari Nilai Tertinggi untuk CSS Bar Chart scaling (Koin)
+        $maxCoin = $topPlayers->max('period_coins') ?: 1;
+        
+        // 3. Ambil Daftar Misi untuk Slide 3
+        $tasksList = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))
+            ->orderByDesc('created_at')
+            ->get();
+
+        // 4. Render ke PDF (Set ke Landscape)
+        $pdf = Pdf::loadView('pdf.analytics-report', compact(
+            'topPlayers', 'stats', 'periodLabel', 
+            'platformCounts', 'finalPlatformER', 
+            'maxCoin', 'tasksList'
+        ))->setPaper('a4', 'landscape'); 
+        
+        return response()->streamDownload(fn () => print($pdf->output()), "Creative_HQ_Report_".now()->format('Y-m-d').".pdf");
     }
 
     public function render()
@@ -99,11 +227,8 @@ class AnalyticsBoard extends Component
 
         $topPlayers = collect(); $myStats = []; 
         $selectedUserHistory = null; $selectedUserName = '';
-        $topCoinPlayers = collect(); $bottomCoinPlayers = collect();
-        $coinChartLabels = []; $coinChartData = [];
 
         if ($isSuperAdmin) { 
-            // 1. Ambil data User (Hanya yang masih aktif) dan hitung Koin Tugas + Koin Manual
             $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
                 $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
@@ -117,7 +242,6 @@ class AnalyticsBoard extends Component
             }], 'amount')
             ->get();
 
-            // 2. Kalkulasi Total Aktual per Karyawan
             $topPlayers = $rawPlayers->map(function($player) {
                 $player->period_coins = ($player->task_coins ?? 0) + ($player->manual_coins ?? 0);
                 return $player;
@@ -128,18 +252,6 @@ class AnalyticsBoard extends Component
             ->sortByDesc('period_coins')
             ->values();
 
-            // 3. Distribusi Pemain (Top Earner vs Perlu Semangat) & Data Grafik
-            $topCoinPlayers = $topPlayers->take(3);
-            $topEarnerIds = $topCoinPlayers->pluck('id')->toArray();
-            
-            $bottomCoinPlayers = $topPlayers->reject(function($p) use ($topEarnerIds) {
-                return in_array($p->id, $topEarnerIds);
-            })->sortBy('period_coins')->take(3)->values();
-
-            $coinChartLabels = $topPlayers->pluck('name')->toArray();
-            $coinChartData = $topPlayers->pluck('period_coins')->toArray();
-
-            // 4. Logika Menampilkan Riwayat Detail (Tugas & Manual Log)
             if ($this->selectedUserId) {
                 $selectedUserObj = User::find($this->selectedUserId);
                 $selectedUserName = $selectedUserObj ? $selectedUserObj->name : 'Unknown';
@@ -291,7 +403,7 @@ class AnalyticsBoard extends Component
             'isSuperAdmin' => $isSuperAdmin,
             'topPlayers' => $topPlayers,
             'myStats' => $myStats,
-            'selectedUserHistory' => $selectedUserHistory, 
+            'selectedUserHistory' => $selectedUserHistory,
             'selectedUserName' => $selectedUserName,
             'paginatedTasksForMetrics' => $paginatedTasksForMetrics,
             'chartLabels' => array_keys($platformCounts),
@@ -299,10 +411,6 @@ class AnalyticsBoard extends Component
             'chartER' => array_values($finalPlatformER),
             'socialPlatforms' => $this->socialPlatforms,
             'stats' => $stats,
-            'topCoinPlayers' => $topCoinPlayers,
-            'bottomCoinPlayers' => $bottomCoinPlayers,
-            'coinChartLabels' => $coinChartLabels,
-            'coinChartData' => $coinChartData,
         ]);
     }
 }
