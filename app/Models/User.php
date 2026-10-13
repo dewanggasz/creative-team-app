@@ -58,4 +58,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Task::class, 'assignee_id');
     }
+
+    /**
+     * Relasi: Satu User (Player) memiliki banyak riwayat mutasi koin
+     */
+    public function coinLogs()
+    {
+        return $this->hasMany(CoinLog::class)->latest();
+    }
 }

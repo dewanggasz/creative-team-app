@@ -7,6 +7,8 @@ use Livewire\Attributes\Layout;
 use Livewire\WithPagination;
 use App\Models\User;
 use App\Models\Task;
+use App\Models\CoinLog;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
@@ -75,7 +77,7 @@ class AnalyticsBoard extends Component
     public function selectUser($userId)
     {
         $this->selectedUserId = ($this->selectedUserId === $userId) ? null : $userId;
-        $this->resetPage();
+        $this->resetPage('detailPage'); // Reset paginasi saat ganti user
     }
 
     public function render()
@@ -95,26 +97,89 @@ class AnalyticsBoard extends Component
             $end = $this->endDate . ' 23:59:59';
         }
 
-        $topPlayers = collect(); $myStats = []; $selectedUserTasks = null; $selectedUserName = '';
+        $topPlayers = collect(); $myStats = []; 
+        $selectedUserHistory = null; $selectedUserName = '';
+        $topCoinPlayers = collect(); $bottomCoinPlayers = collect();
+        $coinChartLabels = []; $coinChartData = [];
 
         if ($isSuperAdmin) { 
-            $topPlayers = User::withTrashed()
-            ->whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
+            // 1. Ambil data User (Hanya yang masih aktif) dan hitung Koin Tugas + Koin Manual
+            $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
                 $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
             }])
-            ->withSum(['tasks as period_coins' => function($query) use ($start, $end) {
+            ->withSum(['tasks as task_coins' => function($query) use ($start, $end) {
                 $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
             }], 'reward_coins')
-            ->orderByDesc('completed_tasks')->orderByDesc('period_coins')->get()
-            ->filter(function($player) { return $player->completed_tasks > 0; });
+            ->withSum(['coinLogs as manual_coins' => function($query) use ($start, $end) {
+                $query->where('description', '!=', 'Reset otomatis sistem bulanan (Tanggal 3)')
+                      ->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
+            }], 'amount')
+            ->get();
 
+            // 2. Kalkulasi Total Aktual per Karyawan
+            $topPlayers = $rawPlayers->map(function($player) {
+                $player->period_coins = ($player->task_coins ?? 0) + ($player->manual_coins ?? 0);
+                return $player;
+            })
+            ->filter(function($player) { 
+                return $player->completed_tasks > 0 || $player->period_coins != 0; 
+            })
+            ->sortByDesc('period_coins')
+            ->values();
+
+            // 3. Distribusi Pemain (Top Earner vs Perlu Semangat) & Data Grafik
+            $topCoinPlayers = $topPlayers->take(3);
+            $topEarnerIds = $topCoinPlayers->pluck('id')->toArray();
+            
+            $bottomCoinPlayers = $topPlayers->reject(function($p) use ($topEarnerIds) {
+                return in_array($p->id, $topEarnerIds);
+            })->sortBy('period_coins')->take(3)->values();
+
+            $coinChartLabels = $topPlayers->pluck('name')->toArray();
+            $coinChartData = $topPlayers->pluck('period_coins')->toArray();
+
+            // 4. Logika Menampilkan Riwayat Detail (Tugas & Manual Log)
             if ($this->selectedUserId) {
                 $selectedUserObj = User::find($this->selectedUserId);
                 $selectedUserName = $selectedUserObj ? $selectedUserObj->name : 'Unknown';
-                $selectedUserTasks = Task::where('assignee_id', $this->selectedUserId)->where('status', 'Completed')
+
+                $tasksHistory = Task::where('assignee_id', $this->selectedUserId)
+                    ->where('status', 'Completed')
                     ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))
-                    ->latest('updated_at')->paginate(5, ['*'], 'detailPage');
+                    ->get()
+                    ->map(function($t) {
+                        return (object) [
+                            'type' => 'Task',
+                            'title' => $t->title,
+                            'coins' => $t->reward_coins,
+                            'date' => $t->updated_at
+                        ];
+                    });
+
+                $logsHistory = CoinLog::where('user_id', $this->selectedUserId)
+                    ->where('description', '!=', 'Reset otomatis sistem bulanan (Tanggal 3)')
+                    ->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))
+                    ->get()
+                    ->map(function($l) {
+                        return (object) [
+                            'type' => 'Manual',
+                            'title' => $l->description ?: $l->source_type,
+                            'coins' => $l->amount,
+                            'date' => $l->created_at
+                        ];
+                    });
+
+                $mergedHistory = $tasksHistory->concat($logsHistory)->sortByDesc('date')->values();
+                
+                $currentPage = LengthAwarePaginator::resolveCurrentPage('detailPage');
+                $perPage = 5;
+                $currentItems = $mergedHistory->slice(($currentPage - 1) * $perPage, $perPage)->all();
+                
+                $selectedUserHistory = new LengthAwarePaginator($currentItems, count($mergedHistory), $perPage, $currentPage, [
+                    'path' => LengthAwarePaginator::resolveCurrentPath(),
+                    'pageName' => 'detailPage'
+                ]);
             }
         } else {
             $myStats = [
@@ -125,10 +190,6 @@ class AnalyticsBoard extends Component
             ];
         }
 
-        // ==========================================
-        // 1. DATA KARTU DETAIL (ALL TASKS)
-        // ==========================================
-        // Untuk laporan kartu, kita ambil semua tugas (Available, In Progress, Submitted, Completed) di periode ini
         $allTasksForCards = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->get();
 
         $stats = [
@@ -172,9 +233,6 @@ class AnalyticsBoard extends Component
             }
         }
 
-        // ==========================================
-        // 2. DATA CHART & TABEL (ONLY COMPLETED)
-        // ==========================================
         $completedTasksForMetrics = $allTasksForCards->where('status', 'Completed');
         
         $platformCounts = []; $platformERData = []; 
@@ -202,7 +260,6 @@ class AnalyticsBoard extends Component
             $finalPlatformER[$plat] = $data['views'] > 0 ? round(($data['engagements'] / $data['views']) * 100, 2) : 0;
         }
 
-        // Pagination untuk Tabel
         $queryForTable = Task::where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
         if ($this->filterPlatform !== 'All') {
             $queryForTable->where('platform', 'like', '%' . $this->filterPlatform . '%');
@@ -234,14 +291,18 @@ class AnalyticsBoard extends Component
             'isSuperAdmin' => $isSuperAdmin,
             'topPlayers' => $topPlayers,
             'myStats' => $myStats,
-            'selectedUserTasks' => $selectedUserTasks,
+            'selectedUserHistory' => $selectedUserHistory, 
             'selectedUserName' => $selectedUserName,
             'paginatedTasksForMetrics' => $paginatedTasksForMetrics,
             'chartLabels' => array_keys($platformCounts),
             'chartContentCount' => array_values($platformCounts),
             'chartER' => array_values($finalPlatformER),
             'socialPlatforms' => $this->socialPlatforms,
-            'stats' => $stats, // <-- DATA KARTU BARU
+            'stats' => $stats,
+            'topCoinPlayers' => $topCoinPlayers,
+            'bottomCoinPlayers' => $bottomCoinPlayers,
+            'coinChartLabels' => $coinChartLabels,
+            'coinChartData' => $coinChartData,
         ]);
     }
 }
