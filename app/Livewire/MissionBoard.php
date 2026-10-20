@@ -8,21 +8,21 @@ use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use App\Models\Task;
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\NewMissionNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Http; // Kunci utama untuk Bypass Google API & Telegram
 
 #[Layout('layouts.admin')]
 class MissionBoard extends Component
 {
     use WithFileUploads, WithPagination;
 
-    // --- PROPERTI FILTER & TAMPILAN (BARU) ---
-    public $viewType = 'list'; // 'list' atau 'grid'
-    public $filterStatus = 'all'; // 'all', 'Available', 'In Progress', 'Submitted', 'Completed'
-    public $sortDeadline = 'asc'; // 'asc' (tercepat), 'desc' (terlama)
+    // --- PROPERTI FILTER & TAMPILAN ---
+    public $viewType = 'list';
+    public $filterStatus = 'all';
+    public $sortDeadline = 'asc';
 
     // --- PROPERTI FORM & MODAL ASLI ---
     public $title = '';
@@ -53,29 +53,28 @@ class MissionBoard extends Component
             'platform' => 'required|array|min:1', 
             'due_date' => 'required|date',
             'reward_coins' => 'required|numeric|min:10',
-            'rawFiles.*' => 'nullable|file|max:20480', // Maks 20MB per file mentahan
+            'rawFiles.*' => 'nullable|file|max:20480',
         ]);
 
         $uploadedData = [];
 
-        // Upload ke G-Drive & Simpan Path + URL (Optimasi & Auto-Delete)
+        // Upload ke G-Drive menggunakan Direct API (Bypass Storage Laravel)
         if (!empty($this->rawFiles)) {
             foreach ($this->rawFiles as $file) {
                 try {
-                    $folderBulan = \Carbon\Carbon::now()->format('F-Y');
-                    $platformFolder = count($this->platform) > 0 ? $this->platform[0] : 'General';
-                    $namaFolder = 'Mentahan/' . $folderBulan . '/' . $platformFolder . '-' . Str::slug($this->title);
+                    // Membuat nama file yang LEBIH RAPI (Menggunakan nama asli file, tanpa kode acak)
+                    $namaFileAsli = $file->getClientOriginalName();
+                    $namaBaru = "[Mentahan] {$this->title} - {$namaFileAsli}";
                     
-                    $path = $file->store($namaFolder, 'google'); 
-                    $url = Storage::disk('google')->url($path);
+                    // Memanggil fungsi rahasia pengunggah HTTP di bawah
+                    $hasilUpload = $this->uploadLangsungKeDrive($file, $namaBaru);
                     
-                    // Simpan sebagai array (path untuk menghapus, url untuk didownload cepat)
                     $uploadedData[] = [
-                        'path' => $path,
-                        'url' => $url
+                        'path' => $hasilUpload['id'], // Menyimpan ID asli file untuk mempermudah penghapusan nanti
+                        'url' => $hasilUpload['url']
                     ]; 
                 } catch (\Exception $e) {
-                    $this->addError('rawFiles', 'Gagal kirim ke Google Drive. Cek kredensial .env!');
+                    $this->addError('rawFiles', 'Gagal Bypass ke Google Drive: ' . $e->getMessage());
                     return; 
                 }
             }
@@ -98,7 +97,7 @@ class MissionBoard extends Component
         } catch (\Exception $e) {}
 
         $this->reset(['title', 'platform', 'due_date', 'reward_coins', 'rawFiles']);
-        $this->resetPage(); // Reset paginasi ke halaman pertama
+        $this->resetPage();
         session()->flash('message', 'Misi Baru & File Mentahan Sukses Mendarat di G-Drive! 🚀');
     }
 
@@ -139,7 +138,7 @@ class MissionBoard extends Component
     {
         $this->validate([
             'submissionFiles' => 'required|array|min:1',
-            'submissionFiles.*' => 'file|max:51200', // Maks 50MB per file hasil
+            'submissionFiles.*' => 'file|max:51200',
             'submissionNotes' => 'nullable|string',
             'email_sent' => 'nullable|numeric'
         ], [
@@ -152,19 +151,21 @@ class MissionBoard extends Component
             
             $uploadedData = is_array($task->submission_file_path) ? $task->submission_file_path : [];
 
-            // Upload Hasil Karyawan ke G-Drive
+            // Upload Hasil Karyawan ke G-Drive via Direct API
             foreach ($this->submissionFiles as $file) {
                 try {
-                    $path = $file->store('Hasil_Kerja/' . $task->assignee->name, 'google');
-                    $url = Storage::disk('google')->url($path);
+                    // Membuat nama file yang LEBIH RAPI dengan menyertakan nama staf dan nama asli file
+                    $namaFileAsli = $file->getClientOriginalName();
+                    $namaBaru = "[Hasil] {$task->title} (oleh {$task->assignee->name}) - {$namaFileAsli}";
                     
-                    // Simpan Path & URL
+                    $hasilUpload = $this->uploadLangsungKeDrive($file, $namaBaru);
+                    
                     $uploadedData[] = [
-                        'path' => $path,
-                        'url' => $url
+                        'path' => $hasilUpload['id'],
+                        'url' => $hasilUpload['url']
                     ];
                 } catch (\Exception $e) {
-                    $this->addError('submissionFiles', 'Gagal kirim ke Google Drive: ' . $e->getMessage());
+                    $this->addError('submissionFiles', 'Gagal Bypass ke Google Drive: ' . $e->getMessage());
                     return;
                 }
             }
@@ -182,8 +183,38 @@ class MissionBoard extends Component
                 'status' => 'Submitted'
             ]);
 
+            try {
+                $telegramToken = env('TELEGRAM_BOT_TOKEN');
+                $telegramChatId = env('TELEGRAM_CHAT_ID');
+                $linkGoogleDrive = 'https://drive.google.com/drive/folders/' . env('GOOGLE_DRIVE_FOLDER_ID');
+                
+                if ($telegramToken && $telegramChatId) {
+                    $catatan = $this->submissionNotes ? $this->submissionNotes : 'Tidak ada catatan.';
+                    
+                    $isiPesan = "🎉 *LAPORAN MISI SELESAI - CREW HQ!* 🎉\n\n"
+                              . "Halo Tim! Ada tugas yang telah diselesaikan:\n\n"
+                              . "📌 *Nama Tugas:* {$task->title}\n"
+                              . "👤 *Diselesaikan Oleh:* {$task->assignee->name}\n"
+                              . "🪙 *Reward Koin:* +{$task->reward_coins} Poin\n"
+                              . "💬 *Catatan Staf:* _{$catatan}_\n"
+                              . "📁 *Status File:* Sudah berhasil diunggah ke Google Drive\n\n"
+                              . "Silakan klik tombol di bawah ini untuk memeriksa hasil pekerjaannya:";
+
+                    $tombolDrive = ['inline_keyboard' => [[['text' => '📂 Buka creative_hq_storage', 'url' => $linkGoogleDrive]]]];
+
+                    Http::withoutVerifying()
+                        ->timeout(30)
+                        ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                            'chat_id'      => $telegramChatId,
+                            'text'         => $isiPesan,
+                            'parse_mode'   => 'Markdown',
+                            'reply_markup' => json_encode($tombolDrive),
+                        ]);
+                }
+            } catch (\Exception $e) {}
+
             $this->closeSubmitModal();
-            session()->flash('message', 'Kerja Bagus! Hasil karya & Laporan sudah terbang ke G-Drive Bos. ⏳');
+            session()->flash('message', 'Kerja Bagus! Hasil karya & Laporan sudah terbang ke G-Drive & Telegram Bos! 🚀');
         }
     }
 
@@ -234,28 +265,20 @@ class MissionBoard extends Component
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
         $task = Task::findOrFail($taskId);
 
-        // 1. Eksekusi Hapus File Mentahan dari G-Drive (Berdasarkan 'path')
         if (is_array($task->file_path)) {
             foreach ($task->file_path as $file) {
-                // Backward compatibility (mendukung data lama)
-                $path = is_array($file) ? ($file['path'] ?? null) : (str_starts_with($file, 'Mentahan/') ? $file : null);
-                if ($path) {
-                    try { Storage::disk('google')->delete($path); } catch (\Exception $e) {} // Abaikan jika error
-                }
+                $path = is_array($file) ? ($file['path'] ?? null) : $file;
+                if ($path) { $this->hapusLangsungDariDrive($path); }
             }
         }
 
-        // 2. Eksekusi Hapus Hasil Kerja Karyawan dari G-Drive (Berdasarkan 'path')
         if (is_array($task->submission_file_path)) {
             foreach ($task->submission_file_path as $file) {
-                $path = is_array($file) ? ($file['path'] ?? null) : (str_starts_with($file, 'Hasil_Kerja/') ? $file : null);
-                if ($path) {
-                    try { Storage::disk('google')->delete($path); } catch (\Exception $e) {}
-                }
+                $path = is_array($file) ? ($file['path'] ?? null) : $file;
+                if ($path) { $this->hapusLangsungDariDrive($path); }
             }
         }
 
-        // 3. Hapus Misi dari Database
         $task->delete();
         session()->flash('message', 'Misi dihapus, dan semua filenya SUDAH DIBERSIHKAN dari Google Drive! 🗑️');
     }
@@ -263,23 +286,65 @@ class MissionBoard extends Component
     public function render()
     {
         $query = Task::with('assignee');
-
-        // Filter Berdasarkan Status
-        if ($this->filterStatus !== 'all') {
-            $query->where('status', $this->filterStatus);
-        }
-
-        // Sortir Berdasarkan Deadline
-        if ($this->sortDeadline === 'asc') {
-            $query->orderBy('due_date', 'asc'); // Tercepat
-        } elseif ($this->sortDeadline === 'desc') {
-            $query->orderBy('due_date', 'desc'); // Terlama
-        } else {
-            $query->latest();
-        }
+        if ($this->filterStatus !== 'all') { $query->where('status', $this->filterStatus); }
+        if ($this->sortDeadline === 'asc') { $query->orderBy('due_date', 'asc'); } 
+        elseif ($this->sortDeadline === 'desc') { $query->orderBy('due_date', 'desc'); } 
+        else { $query->latest(); }
 
         $tasks = $query->paginate(10);
-        
         return view('livewire.mission-board', ['tasks' => $tasks]);
+    }
+
+    // =========================================================================================
+    // MESIN BYPASS API GOOGLE DRIVE (Mencegah Bug Library Membuat Folder Sembarangan)
+    // =========================================================================================
+    
+    private function getGoogleAccessToken()
+    {
+        $response = Http::withoutVerifying()->post('https://oauth2.googleapis.com/token', [
+            'client_id'     => env('GOOGLE_DRIVE_CLIENT_ID'),
+            'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+            'refresh_token' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+            'grant_type'    => 'refresh_token',
+        ])->json();
+
+        return $response['access_token'] ?? null;
+    }
+
+    private function uploadLangsungKeDrive($file, $namaFile)
+    {
+        $accessToken = $this->getGoogleAccessToken();
+        if (!$accessToken) throw new \Exception('Gagal mendapatkan Access Token Google dari env.');
+
+        $folderId = env('GOOGLE_DRIVE_FOLDER_ID');
+        
+        // Memaksa file ini secara absolut masuk HANYA ke dalam folder ID ini!
+        $metadata = json_encode(['name' => $namaFile, 'parents' => [$folderId]]);
+
+        $response = Http::withoutVerifying()
+            ->timeout(120) // Timeout dinaikkan agar aman untuk file besar
+            ->withToken($accessToken)
+            ->attach('metadata', $metadata, 'metadata.json', ['Content-Type' => 'application/json'])
+            ->attach('file', file_get_contents($file->getRealPath()), $namaFile, ['Content-Type' => $file->getMimeType()])
+            ->post('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink')
+            ->json();
+
+        if (!isset($response['id'])) throw new \Exception('Upload Gagal: ' . json_encode($response));
+
+        return [
+            'id' => $response['id'],
+            'url' => $response['webViewLink'] ?? '#'
+        ];
+    }
+
+    private function hapusLangsungDariDrive($fileId)
+    {
+        // Cegah format path versi lama agar tidak error
+        if (!$fileId || str_starts_with($fileId, '[') || str_starts_with($fileId, 'Mentahan') || str_starts_with($fileId, 'Hasil')) return; 
+        
+        $accessToken = $this->getGoogleAccessToken();
+        if ($accessToken) {
+            Http::withoutVerifying()->withToken($accessToken)->delete("https://www.googleapis.com/drive/v3/files/{$fileId}");
+        }
     }
 }
