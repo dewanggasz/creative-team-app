@@ -61,6 +61,16 @@
                         <span class="text-sm font-black text-yellow-600 bg-yellow-100 px-2 rounded border border-yellow-300">🪙 {{ $task->reward_coins }} C</span>
                     </div>
                     <div>
+                        <span class="text-xs font-bold text-blue-800 uppercase block mb-1">Dibuat Oleh:</span>
+                        @if($task->creator_id)
+                            <div class="flex items-center gap-2 bg-purple-50 border-2 border-purple-200 rounded-full p-1 w-max mb-2">
+                                <img class="w-6 h-6 rounded-full" src="https://ui-avatars.com/api/?name={{ urlencode($task->creator->name) }}&background=8b5cf6&color=fff" alt="Avatar">
+                                <span class="text-xs font-black text-purple-800 pr-3">{{ $task->creator->name }}</span>
+                            </div>
+                        @else
+                            <span class="text-xs font-black text-gray-400 italic block mb-2">Sistem (Legacy)</span>
+                        @endif
+
                         <span class="text-xs font-bold text-blue-800 uppercase block mb-1">Dikerjakan Oleh:</span>
                         @if($task->assignee_id)
                             <div class="flex items-center gap-2 bg-white border-2 border-blue-200 rounded-full p-1 w-max">
@@ -81,7 +91,7 @@
                 </h3>
                 
                 <div class="space-y-3">
-                    <p class="text-[10px] font-bold text-gray-500 uppercase">Bahan Mentahan (Dari Bos):</p>
+                    <p class="text-[10px] font-bold text-gray-500 uppercase">Bahan Mentahan (Dari Pembuat Misi):</p>
                     <div class="flex flex-col gap-2">
                         @if(is_array($task->file_path) && count($task->file_path) > 0)
                             @foreach($task->file_path as $index => $fileData)
@@ -145,7 +155,8 @@
                         <input type="text" wire:model="hashtags" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-3 font-bold text-blue-600 focus:outline-none focus:border-purple-400 transition" placeholder="Contoh: #PromoMurah #DiskonBesar #Gajian">
                     </div>
                     
-                    @if(Auth::id() === $task->assignee_id || Auth::user()->hasRole('Super Admin'))
+                    <!-- Pengecekan Otorisasi Berjenjang Sesuai Permintaanmu -->
+                    @if(Auth::id() === $task->assignee_id || Auth::id() === $task->creator_id || Auth::user()->hasRole('Super Admin') || Auth::user()->can('Edit Semua Misi'))
                         <div class="mt-6 pt-4 border-t-4 border-gray-100">
                             <button type="submit" class="w-full bg-purple-600 border-b-4 border-purple-800 text-white px-6 py-4 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 transition flex justify-center items-center hover:bg-purple-500 cursor-pointer shadow-sm">
                                 <span wire:loading.remove wire:target="saveDetails">💾 SIMPAN DRAFT KONTEN</span>

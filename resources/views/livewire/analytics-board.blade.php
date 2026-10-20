@@ -128,7 +128,7 @@
                     <div class="bg-blue-400 border-4 border-white rounded-3xl p-5 shadow-[0_8px_0_#1d4ed8] flex items-center justify-between"><div><h3 class="text-white font-black uppercase text-sm opacity-90">Aktif</h3><p class="text-white font-black text-4xl mt-1 text-shadow-sm">{{ $myStats['in_progress'] + $myStats['submitted'] }}</p></div><span class="text-5xl opacity-80">⏳</span></div>
                     <div class="bg-yellow-400 border-4 border-white rounded-3xl p-5 shadow-[0_8px_0_#b45309] flex items-center justify-between"><div><h3 class="text-yellow-900 font-black uppercase text-sm">Koin</h3><p class="text-white font-black text-4xl mt-1 text-shadow-sm">{{ $myStats['total_earned'] }}</p></div><span class="text-5xl opacity-80">💰</span></div>
                 </div>
-            @endhasrole
+            @endif
         </div>
 
         @if($isSuperAdmin)

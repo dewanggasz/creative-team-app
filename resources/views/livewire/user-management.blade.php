@@ -21,7 +21,7 @@
         </div>
     @endif
 
-    <div class="max-w-5xl mx-auto relative z-10 px-4 sm:px-0 mb-20">
+    <div class="max-w-6xl mx-auto relative z-10 px-4 sm:px-0 mb-20">
         
         <!-- Tombol Rekrut Player -->
         <div class="flex justify-center sm:justify-end mb-6">
@@ -71,12 +71,17 @@
                                     @if ($user->id !== Auth::id())
                                         <div class="flex flex-wrap items-center justify-center gap-2">
                                             
+                                            <!-- TOMBOL PENGATURAN HAK AKSES (PERMISSIONS) BARU! -->
+                                            <button wire:click="openPermissionModal({{ $user->id }})" class="bg-teal-500 hover:bg-teal-400 text-white border-b-4 border-teal-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Atur Hak Akses (Permissions)">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.965 11.965 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                            </button>
+
                                             <!-- TOMBOL TAMBAH/KURANG KOIN -->
                                             <button wire:click="openCoinModal({{ $user->id }})" class="bg-yellow-500 hover:bg-yellow-400 text-white border-b-4 border-yellow-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Atur Saldo Koin">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                             </button>
 
-                                            <!-- TOMBOL RIWAYAT CATATAN KOIN (BARU) -->
+                                            <!-- TOMBOL RIWAYAT CATATAN KOIN -->
                                             <button wire:click="openHistoryModal({{ $user->id }})" class="bg-indigo-500 hover:bg-indigo-400 text-white border-b-4 border-indigo-700 active:border-b-0 active:translate-y-1 p-2 rounded-xl transition cursor-pointer shadow-sm" title="Riwayat Catatan Koin">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                                             </button>
@@ -255,6 +260,47 @@
                     @endforelse
                 </div>
                 
+            </div>
+        </div>
+    @endif
+
+    <!-- MODAL 4: ATUR HAK AKSES (PERMISSIONS) -->
+    @if($showPermissionModal)
+        <div class="fixed inset-0 z-[100] flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
+            <div class="bg-white border-8 border-teal-500 rounded-3xl p-6 w-full max-w-lg shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
+                <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-teal-100 rounded-full border-4 border-teal-300 flex items-center justify-center mx-auto mb-2 text-3xl shadow-inner">🛡️</div>
+                    <h2 class="text-teal-700 font-black uppercase text-xl sm:text-2xl leading-tight">Hak Akses Player</h2>
+                    <p class="text-gray-500 font-bold text-xs mt-1 uppercase">Target: <span class="text-teal-600">{{ $selectedPlayerName }}</span></p>
+                </div>
+                
+                <form wire:submit="savePermissions">
+                    
+                    <div class="bg-teal-50 border-4 border-teal-200 p-4 rounded-2xl mb-6">
+                        <label class="block text-teal-800 font-black text-xs uppercase mb-3 text-center border-b-2 border-teal-200 pb-2">
+                            Pilih Akses Khusus
+                        </label>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[40vh] overflow-y-auto pr-2">
+                            @foreach($allPermissions as $perm)
+                                <label class="flex items-center space-x-3 bg-white border-2 border-gray-200 p-3 rounded-xl cursor-pointer hover:bg-teal-50 hover:border-teal-300 transition shadow-sm">
+                                    <input type="checkbox" wire:model="userPermissions" value="{{ $perm->name }}" class="w-5 h-5 text-teal-600 rounded border-gray-300 focus:ring-teal-500 shrink-0">
+                                    <span class="font-black text-gray-700 uppercase text-[10px] leading-tight">{{ $perm->name }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3 border-t-4 border-gray-100 pt-4">
+                        <button type="button" wire:click="closePermissionModal" class="w-1/3 bg-gray-400 border-b-4 border-gray-600 text-white px-4 py-3 rounded-xl font-black uppercase active:translate-y-1 active:border-b-0 hover:bg-gray-500 transition cursor-pointer">
+                            BATAL
+                        </button>
+                        <button type="submit" class="w-2/3 bg-teal-500 border-b-4 border-teal-700 text-white px-4 py-3 rounded-xl font-black uppercase active:translate-y-1 active:border-b-0 hover:bg-teal-400 transition flex justify-center items-center cursor-pointer shadow-sm">
+                            <span wire:loading.remove wire:target="savePermissions">SIMPAN AKSES</span>
+                            <span wire:loading wire:target="savePermissions">⏳...</span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif

@@ -13,11 +13,17 @@
             {{ session('message') }}
         </div>
     @endif
+    
+    @if (session()->has('error'))
+        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative px-4">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 relative z-10 px-2 sm:px-0 mb-16">
         
         <div class="col-span-1">
-            @hasrole('Super Admin')
+            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Buat Misi'))
                 <div class="bg-blue-100 border-8 border-blue-400 rounded-3xl p-5 shadow-[0_10px_0_#1e40af] sticky top-4">
                     <h2 class="text-blue-900 font-black uppercase text-xl mb-4 border-b-4 border-blue-300 pb-2">➕ Drop New Mission</h2>
                     
@@ -92,12 +98,11 @@
                     <h2 class="text-gray-600 font-black uppercase text-2xl mb-2 text-shadow-sm">Player Zone</h2>
                     <p class="text-gray-500 font-bold text-sm leading-relaxed">Ambil misi yang tersedia, laporkan hasil kerjamu, dan kumpulkan koin sebanyak-banyaknya!</p>
                 </div>
-            @endhasrole
+            @endif
         </div>
 
         <div class="col-span-1 lg:col-span-2 flex flex-col h-full">
             
-            <!-- --- KONTROL FILTER & TAMPILAN BARU --- -->
             <div class="bg-white border-4 border-gray-200 rounded-2xl p-4 shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
                 <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                     <select wire:model.live="filterStatus" class="bg-gray-50 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-gray-700 focus:outline-none focus:border-blue-400 text-xs sm:text-sm uppercase cursor-pointer transition">
@@ -119,10 +124,7 @@
                     <button wire:click="$set('viewType', 'grid')" class="px-4 py-1.5 rounded-lg font-black text-sm uppercase transition {{ $viewType === 'grid' ? 'bg-white text-blue-600 shadow-sm border border-gray-300' : 'text-gray-500 hover:text-gray-700' }}">Grid ⊞</button>
                 </div>
             </div>
-            <!-- --------------------------------------- -->
 
-            <!-- KONTES LIST/GRID TUGAS -->
-            <!-- Tambahkan 'content-start' di sini agar baris grid tidak meregang ke bawah -->
             <div class="{{ $viewType === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 content-start' : 'flex flex-col space-y-4' }} flex-1">
                 @forelse ($tasks as $task)
                     @php
@@ -133,15 +135,14 @@
                         $taskPlats = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
                     @endphp
 
-                    <!-- Hapus kelas 'h-full' dari akhir baris class ini -->
                     <div wire:key="task-{{ $task->id }}" class="{{ $bgClass }} relative border-b-[6px] rounded-2xl p-4 sm:p-5 flex {{ $viewType === 'grid' ? 'flex-col' : 'flex-col xl:flex-row' }} items-start xl:items-center justify-between gap-4 transition transform hover:-translate-y-1 hover:shadow-lg">
                         
                         <!-- TOMBOL HAPUS (Otomatis Bersihkan G-Drive) -->
-                        @hasrole('Super Admin')
+                        @if(Auth::user()->hasRole('Super Admin'))
                             <button wire:click="deleteMission({{ $task->id }})" wire:confirm="Yakin ingin menghapus misi ini? File di Google Drive juga akan dimusnahkan secara permanen!" class="absolute -top-3 -right-3 w-8 h-8 bg-red-500 rounded-full border-2 border-white flex items-center justify-center text-white hover:bg-red-600 active:translate-y-1 transition shadow-md z-10 cursor-pointer" title="Hapus & Bersihkan File">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                             </button>
-                        @endhasrole
+                        @endif
 
                         <div class="flex items-start w-full">
                             <div class="w-14 h-14 bg-gray-100 rounded-xl border-2 border-gray-300 flex items-center justify-center mr-3 sm:mr-4 shrink-0 shadow-inner mt-1">
@@ -167,7 +168,6 @@
                                         </span>
                                     @endforeach
                                     
-                                    <!-- FILE MENTAHAN (G-Drive URL) -->
                                     @if(is_array($task->file_path) && count($task->file_path) > 0)
                                         @foreach($task->file_path as $index => $fileData)
                                             @php
@@ -209,7 +209,6 @@
                             </div>
                         </div>
                         
-                        <!-- AREA TOMBOL KANAN / BAWAH -->
                         <div class="{{ $viewType === 'grid' ? 'w-full mt-auto pt-4 border-t-2 border-gray-200' : 'w-full xl:w-auto mt-4 xl:mt-0' }} text-center shrink-0 flex flex-col sm:flex-row xl:flex-col gap-2">
                             
                             <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-purple-100 border-2 border-purple-300 text-purple-700 px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm hover:bg-purple-200 transition cursor-pointer flex items-center justify-center gap-2">
@@ -231,14 +230,19 @@
                                 @endif
 
                             @elseif($task->status === 'Submitted')
-                                @hasrole('Super Admin')
+                                @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Approve Misi') || Auth::user()->can('Minta Revisi'))
                                     <div class="{{ $viewType === 'grid' ? 'flex-1 flex gap-2' : 'w-full sm:flex-1 flex gap-2' }}">
+                                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Approve Misi'))
                                         <button wire:click="approveMission({{ $task->id }})" class="flex-1 bg-green-500 border-b-4 border-green-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-green-400 transition cursor-pointer">
                                             APPROVE ✅
                                         </button>
+                                        @endif
+                                        
+                                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Minta Revisi'))
                                         <button wire:click="openRevisionModal({{ $task->id }})" class="flex-1 bg-red-500 border-b-4 border-red-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-red-400 transition cursor-pointer">
                                             REVISI ⚠️
                                         </button>
+                                        @endif
                                     </div>
                                     
                                     @if(is_array($task->submission_file_path) && count($task->submission_file_path) > 0)
@@ -255,7 +259,7 @@
                                     @endif
                                 @else
                                     <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-yellow-200 text-yellow-700 border-2 border-yellow-400 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block shadow-inner animate-pulse">Menunggu Review ⏳</span>
-                                @endhasrole
+                                @endif
 
                             @elseif($task->status === 'Completed')
                                 <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-green-100 text-green-700 border-2 border-green-400 px-5 py-2 rounded-xl font-black uppercase text-sm inline-block shadow-inner">
@@ -279,7 +283,6 @@
         </div>
     </div>
 
-    <!-- MODAL SUBMIT KARYAWAN -->
     @if($showSubmitModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
             <div class="bg-white border-8 border-orange-400 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
@@ -323,7 +326,6 @@
         </div>
     @endif
 
-    <!-- MODAL MINTA REVISI -->
     @if($showRevisionModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-red-950/80 backdrop-blur-sm px-4">
             <div class="bg-white border-8 border-red-500 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">

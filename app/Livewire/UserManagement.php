@@ -7,6 +7,7 @@ use Livewire\Attributes\Layout;
 use App\Models\User;
 use App\Models\CoinLog;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission; // <-- Tambahkan ini
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,9 +21,15 @@ class UserManagement extends Component
     public $showAddModal = false;
 
     public $showCoinModal = false;
-    public $showHistoryModal = false; // Modal Buku Catatan
-    public $historyLogs = []; // Penyimpan data mutasi
+    public $showHistoryModal = false; 
+    public $historyLogs = []; 
     
+    // --- PROPERTI UNTUK MODAL HAK AKSES ---
+    public $showPermissionModal = false;
+    public $userPermissions = []; // Menyimpan checkbox yang dicentang
+    public $allPermissions = [];  // Semua opsi permission
+    // --------------------------------------
+
     public $selectedPlayerId = null;
     public $selectedPlayerName = '';
     public $coinAction = 'add';
@@ -34,6 +41,9 @@ class UserManagement extends Component
         if (!Auth::user()->hasRole('Super Admin')) {
             abort(403, 'Akses Ditolak. Hanya Bos yang boleh masuk ke sini.');
         }
+
+        // Ambil semua permission yang ada di database untuk ditampilkan di checkbox
+        $this->allPermissions = Permission::all();
     }
 
     public function openAddModal()
@@ -61,12 +71,11 @@ class UserManagement extends Component
             'name' => $this->name,
             'email' => $this->email,
             'password' => Hash::make($this->password),
-            'coins' => 0, // <-- Ubah modal awal jadi 0
+            'coins' => 0, 
         ]);
 
         $user->assignRole($this->selectedRole);
 
-        // Catat di buku log bahwa akun dibuat dengan saldo 0
         CoinLog::create([
             'user_id' => $user->id,
             'amount' => 0,
@@ -148,8 +157,6 @@ class UserManagement extends Component
         $user = User::with('coinLogs')->findOrFail($userId);
         $this->selectedPlayerId = $user->id;
         $this->selectedPlayerName = $user->name;
-        
-        // Kita simpan sebagai array agar lebih mudah diproses oleh Livewire
         $this->historyLogs = $user->coinLogs->toArray();
         $this->showHistoryModal = true;
     }
@@ -158,6 +165,36 @@ class UserManagement extends Component
     {
         $this->showHistoryModal = false;
         $this->reset(['selectedPlayerId', 'selectedPlayerName', 'historyLogs']);
+    }
+
+    // --- FUNGSI PERMISSIONS BARU ---
+    public function openPermissionModal($userId)
+    {
+        $user = User::findOrFail($userId);
+        $this->selectedPlayerId = $user->id;
+        $this->selectedPlayerName = $user->name;
+        
+        // Ambil permission yang sudah dimiliki user ini dan centang otomatis
+        $this->userPermissions = $user->getDirectPermissions()->pluck('name')->toArray();
+        
+        $this->showPermissionModal = true;
+    }
+
+    public function closePermissionModal()
+    {
+        $this->showPermissionModal = false;
+        $this->reset(['selectedPlayerId', 'selectedPlayerName', 'userPermissions']);
+    }
+
+    public function savePermissions()
+    {
+        $user = User::findOrFail($this->selectedPlayerId);
+        
+        // Simpan permission yang dicentang
+        $user->syncPermissions($this->userPermissions);
+        
+        $this->closePermissionModal();
+        session()->flash('message', "Hak Akses untuk {$user->name} berhasil diperbarui! 🛡️");
     }
 
     public function render()

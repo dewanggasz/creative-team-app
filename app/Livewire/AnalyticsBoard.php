@@ -11,7 +11,7 @@ use App\Models\CoinLog;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
-use Barryvdh\DomPDF\Facade\Pdf; // Library DOMPDF
+use Barryvdh\DomPDF\Facade\Pdf; 
 
 #[Layout('layouts.admin')]
 class AnalyticsBoard extends Component
@@ -42,7 +42,17 @@ class AnalyticsBoard extends Component
         return [];
     }
 
-    public function mount() { $this->loadMetrics(); }
+    public function mount() 
+    { 
+        // Cek Izin: Hanya Super Admin atau yang punya izin 'Lihat Analytics'
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Lihat Analytics')) {
+            session()->flash('error', 'Akses Ditolak! Kamu tidak memiliki izin untuk membuka halaman Analytics. 🚫');
+            $this->redirect(route('missions'), navigate: true);
+            return;
+        }
+
+        $this->loadMetrics(); 
+    }
 
     public function loadMetrics()
     {
@@ -68,7 +78,8 @@ class AnalyticsBoard extends Component
 
     public function saveMetrics($taskId)
     {
-        if (!Auth::user()->hasRole('Super Admin')) abort(403);
+        // Pengecekan Izin: Super Admin atau punya izin 'Lihat Analytics'
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Lihat Analytics')) abort(403);
 
         $task = Task::findOrFail($taskId);
         $task->update(['platform_metrics' => $this->metrics[$taskId] ?? []]);
@@ -81,12 +92,10 @@ class AnalyticsBoard extends Component
         $this->resetPage('detailPage'); 
     }
 
-    // ==========================================
-    // FUNGSI EKSPORT PDF (PRESENTATION STYLE)
-    // ==========================================
     public function exportPDF()
     {
-        if (!Auth::user()->hasRole('Super Admin')) abort(403);
+        // Pengecekan Izin: Super Admin atau punya izin 'Lihat Analytics'
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Lihat Analytics')) abort(403);
 
         $start = null; $end = null; $now = Carbon::now();
         $periodLabel = 'Bulan Ini';
@@ -107,7 +116,6 @@ class AnalyticsBoard extends Component
             $periodLabel = 'Sepanjang Waktu';
         }
 
-        // 1. Kumpulkan Data Staf (Top Earner)
         $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
                 $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
@@ -128,7 +136,6 @@ class AnalyticsBoard extends Component
             return $player->completed_tasks > 0 || $player->period_coins != 0; 
         })->sortByDesc('period_coins')->values();
 
-        // 2. Kumpulkan Data Kampanye & Hitung Chart CSS
         $allTasksForCards = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->get();
         $stats = [
             'digital' => ['total' => 0, 'completed' => 0],
@@ -165,7 +172,6 @@ class AnalyticsBoard extends Component
                 if ($task->status === 'Completed') $stats['internal']['completed']++;
             }
 
-            // Data untuk Chart Distribusi
             if($task->status === 'Completed') {
                 $savedMetrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
                 foreach ($platforms as $plat) {
@@ -184,21 +190,17 @@ class AnalyticsBoard extends Component
             }
         }
 
-        // Kalkulasi Akhir ER untuk Chart
         $finalPlatformER = [];
         foreach ($platformERData as $plat => $data) {
             $finalPlatformER[$plat] = $data['views'] > 0 ? round(($data['engagements'] / $data['views']) * 100, 2) : 0;
         }
 
-        // Cari Nilai Tertinggi untuk CSS Bar Chart scaling (Koin)
         $maxCoin = $topPlayers->max('period_coins') ?: 1;
         
-        // 3. Ambil Daftar Misi untuk Slide 3
         $tasksList = Task::when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))
             ->orderByDesc('created_at')
             ->get();
 
-        // 4. Render ke PDF (Set ke Landscape)
         $pdf = Pdf::loadView('pdf.analytics-report', compact(
             'topPlayers', 'stats', 'periodLabel', 
             'platformCounts', 'finalPlatformER', 
@@ -211,7 +213,9 @@ class AnalyticsBoard extends Component
     public function render()
     {
         $user = Auth::user(); 
-        $isSuperAdmin = $user->hasRole('Super Admin');
+        // Pengecekan Izin untuk Tampilan
+        $isSuperAdmin = $user->hasRole('Super Admin') || $user->can('Lihat Analytics');
+        
         $start = null; $end = null; $now = Carbon::now();
 
         if ($this->filterPeriod === 'this_week') {

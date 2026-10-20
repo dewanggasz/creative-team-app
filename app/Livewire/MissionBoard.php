@@ -12,19 +12,17 @@ use Illuminate\Support\Facades\Notification;
 use App\Notifications\NewMissionNotification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Http; // Kunci utama untuk Bypass Google API & Telegram
+use Illuminate\Support\Facades\Http; 
 
 #[Layout('layouts.admin')]
 class MissionBoard extends Component
 {
     use WithFileUploads, WithPagination;
 
-    // --- PROPERTI FILTER & TAMPILAN ---
     public $viewType = 'list';
     public $filterStatus = 'all';
     public $sortDeadline = 'asc';
 
-    // --- PROPERTI FORM & MODAL ASLI ---
     public $title = '';
     public $platform = []; 
     public $due_date = '';
@@ -41,13 +39,17 @@ class MissionBoard extends Component
     public $showRevisionModal = false;
     public $revisionNotes = '';
 
-    // --- LOGIKA RESET PAGINASI SAAT FILTER BERUBAH ---
     public function updatingFilterStatus() { $this->resetPage(); }
     public function updatingSortDeadline() { $this->resetPage(); }
     public function updatingViewType() { $this->resetPage(); }
 
     public function createMission()
     {
+        // Cek Izin: Hanya Super Admin ATAU orang yang dicentang 'Buat Misi' yang boleh
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Buat Misi')) {
+            abort(403, 'Akses Ditolak: Kamu tidak memiliki izin untuk membuat misi.');
+        }
+
         $this->validate([
             'title' => 'required|min:3',
             'platform' => 'required|array|min:1', 
@@ -58,19 +60,16 @@ class MissionBoard extends Component
 
         $uploadedData = [];
 
-        // Upload ke G-Drive menggunakan Direct API (Bypass Storage Laravel)
         if (!empty($this->rawFiles)) {
             foreach ($this->rawFiles as $file) {
                 try {
-                    // Membuat nama file yang LEBIH RAPI (Menggunakan nama asli file, tanpa kode acak)
                     $namaFileAsli = $file->getClientOriginalName();
                     $namaBaru = "[Mentahan] {$this->title} - {$namaFileAsli}";
                     
-                    // Memanggil fungsi rahasia pengunggah HTTP di bawah
                     $hasilUpload = $this->uploadLangsungKeDrive($file, $namaBaru);
                     
                     $uploadedData[] = [
-                        'path' => $hasilUpload['id'], // Menyimpan ID asli file untuk mempermudah penghapusan nanti
+                        'path' => $hasilUpload['id'], 
                         'url' => $hasilUpload['url']
                     ]; 
                 } catch (\Exception $e) {
@@ -87,6 +86,7 @@ class MissionBoard extends Component
             'reward_coins' => $this->reward_coins,
             'status' => 'Available',
             'file_path' => $uploadedData, 
+            'creator_id' => Auth::id(), // <-- SISTEM MENCATAT SIAPA YANG MEMBUAT MISI INI
         ]);
 
         try {
@@ -103,6 +103,13 @@ class MissionBoard extends Component
 
     public function takeMission($taskId)
     {
+        $executiveRoles = ['Super Admin', 'Manager', 'HR', 'GA', 'Supervisor', 'Trainer', 'Finance', 'IT'];
+        
+        if (Auth::user()->hasAnyRole($executiveRoles) && !Auth::user()->can('Ambil Misi')) {
+            session()->flash('error', 'Jabatan kamu tidak ditugaskan untuk mengerjakan misi! 🛑');
+            return;
+        }
+
         $task = Task::findOrFail($taskId);
         if ($task->status === 'Available') {
             $task->update(['assignee_id' => Auth::id(), 'status' => 'In Progress', 'revision_notes' => null]);
@@ -151,10 +158,8 @@ class MissionBoard extends Component
             
             $uploadedData = is_array($task->submission_file_path) ? $task->submission_file_path : [];
 
-            // Upload Hasil Karyawan ke G-Drive via Direct API
             foreach ($this->submissionFiles as $file) {
                 try {
-                    // Membuat nama file yang LEBIH RAPI dengan menyertakan nama staf dan nama asli file
                     $namaFileAsli = $file->getClientOriginalName();
                     $namaBaru = "[Hasil] {$task->title} (oleh {$task->assignee->name}) - {$namaFileAsli}";
                     
@@ -233,7 +238,8 @@ class MissionBoard extends Component
 
     public function requestRevision()
     {
-        if (!Auth::user()->hasRole('Super Admin')) abort(403);
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Minta Revisi')) abort(403);
+        
         $this->validate(['revisionNotes' => 'required|min:5']);
         $task = Task::findOrFail($this->selectedTaskId);
 
@@ -246,7 +252,8 @@ class MissionBoard extends Component
 
     public function approveMission($taskId)
     {
-        if (!Auth::user()->hasRole('Super Admin')) abort(403);
+        if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Approve Misi')) abort(403);
+        
         $task = Task::findOrFail($taskId);
 
         if ($task->status === 'Submitted') {
@@ -295,10 +302,6 @@ class MissionBoard extends Component
         return view('livewire.mission-board', ['tasks' => $tasks]);
     }
 
-    // =========================================================================================
-    // MESIN BYPASS API GOOGLE DRIVE (Mencegah Bug Library Membuat Folder Sembarangan)
-    // =========================================================================================
-    
     private function getGoogleAccessToken()
     {
         $response = Http::withoutVerifying()->post('https://oauth2.googleapis.com/token', [
@@ -318,11 +321,10 @@ class MissionBoard extends Component
 
         $folderId = env('GOOGLE_DRIVE_FOLDER_ID');
         
-        // Memaksa file ini secara absolut masuk HANYA ke dalam folder ID ini!
         $metadata = json_encode(['name' => $namaFile, 'parents' => [$folderId]]);
 
         $response = Http::withoutVerifying()
-            ->timeout(120) // Timeout dinaikkan agar aman untuk file besar
+            ->timeout(120)
             ->withToken($accessToken)
             ->attach('metadata', $metadata, 'metadata.json', ['Content-Type' => 'application/json'])
             ->attach('file', file_get_contents($file->getRealPath()), $namaFile, ['Content-Type' => $file->getMimeType()])
@@ -339,7 +341,6 @@ class MissionBoard extends Component
 
     private function hapusLangsungDariDrive($fileId)
     {
-        // Cegah format path versi lama agar tidak error
         if (!$fileId || str_starts_with($fileId, '[') || str_starts_with($fileId, 'Mentahan') || str_starts_with($fileId, 'Hasil')) return; 
         
         $accessToken = $this->getGoogleAccessToken();

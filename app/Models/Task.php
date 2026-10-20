@@ -28,6 +28,7 @@ class Task extends Model
         'submission_notes',
         'revision_notes',
         'assignee_id',
+        'creator_id', // <-- Tambahan kolom baru untuk mencatat pembuat misi
         'views',
         'likes',
         'comments',
@@ -36,25 +37,30 @@ class Task extends Model
 
     /**
      * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'platform' => 'array', 
             'platform_metrics' => 'array',
-            'file_path' => 'array', // <-- Tambahkan baris ini
-            'submission_file_path' => 'array', // <-- Tambahkan baris ini
+            'file_path' => 'array',
+            'submission_file_path' => 'array',
         ];
     }
 
-
-     /**
-     * Relasi: Mengambil Pemilik Tugas (Sekalipun orangnya sudah dihapus/dipecat)
+    /**
+     * Relasi: Mengambil Pemilik Tugas (Pengambil Misi)
      */
     public function assignee()
     {
         return $this->belongsTo(User::class, 'assignee_id')->withTrashed();
+    }
+
+    /**
+     * Relasi: Mengambil Pembuat Misi (Misal: User A, Manager, Bos)
+     */
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'creator_id')->withTrashed();
     }
 }

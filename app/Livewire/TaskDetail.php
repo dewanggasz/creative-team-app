@@ -19,10 +19,8 @@ class TaskDetail extends Component
 
     public function mount($id)
     {
-        // Cari tugas berdasarkan ID yang ada di URL, kalau tidak ada, munculkan 404
-        $this->task = Task::with('assignee')->findOrFail($id);
+        $this->task = Task::with(['assignee', 'creator'])->findOrFail($id);
 
-        // Isi form dengan data yang sudah ada di database
         $this->description = $this->task->description;
         $this->caption = $this->task->caption;
         $this->hashtags = $this->task->hashtags;
@@ -30,12 +28,16 @@ class TaskDetail extends Component
 
     public function saveDetails()
     {
-        // Yang boleh mengedit hanya Staf yang mengerjakan (PIC) atau Super Admin
-        $isPic = Auth::id() === $this->task->assignee_id;
-        $isAdmin = Auth::user()->hasRole('Super Admin');
+        $user = Auth::user();
+        
+        // Logika Keamanan Bertingkat Sesuai Permintaanmu!
+        $isAssignee   = $user->id === $this->task->assignee_id;
+        $isCreator    = $user->id === $this->task->creator_id;
+        $isSuperAdmin = $user->hasRole('Super Admin');
+        $canEditAll   = $user->can('Edit Semua Misi');
 
-        if (!$isPic && !$isAdmin) {
-            session()->flash('error', 'Kamu tidak memiliki akses untuk mengubah detail misi ini!');
+        if (!$isAssignee && (!$isCreator && !$isSuperAdmin && !$canEditAll)) {
+            session()->flash('error', 'Akses Ditolak! Hanya Pembuat Misi, PIC, atau Super Admin yang boleh mengedit detail ini.');
             return;
         }
 
@@ -50,7 +52,6 @@ class TaskDetail extends Component
 
     public function render()
     {
-        // Mengubah string platform jadi Array agar mudah di-looping
         $taskPlats = is_array($this->task->platform) ? $this->task->platform : (json_decode($this->task->platform, true) ?? []);
         
         return view('livewire.task-detail', [
