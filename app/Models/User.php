@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasRoles, SoftDeletes; // <-- Tambahkan SoftDeletes di sini
+    use HasFactory, Notifiable, HasRoles, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -23,9 +23,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'coins', // <-- Tambahkan baris ini agar koin bisa ditambahkan/dikurangi
-        'milestone_claims', // Pelacak Jackpot
-        'last_daily_claim', // Pelacak Absen Harian
+        'telegram_username', // <-- Tambahan agar bisa diisi dari form
+        'coins', 
+        'milestone_claims', 
+        'last_daily_claim', 
     ];
 
     /**

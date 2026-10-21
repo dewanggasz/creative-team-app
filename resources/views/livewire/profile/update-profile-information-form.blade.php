@@ -10,6 +10,7 @@ new class extends Component
 {
     public string $name = '';
     public string $email = '';
+    public string $telegram_username = ''; // <-- Variabel baru
 
     /**
      * Mount the component.
@@ -18,6 +19,7 @@ new class extends Component
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->telegram_username = Auth::user()->telegram_username ?? ''; // <-- Tarik data dari DB
     }
 
     /**
@@ -30,7 +32,13 @@ new class extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'telegram_username' => ['nullable', 'string', 'max:255'], // <-- Aturan validasi
         ]);
+
+        // Bersihkan karakter '@' jika staf iseng menambahkannya (misal: @budi jadi budi)
+        if (!empty($validated['telegram_username'])) {
+            $validated['telegram_username'] = str_replace('@', '', $validated['telegram_username']);
+        }
 
         $user->fill($validated);
 
@@ -102,6 +110,14 @@ new class extends Component
                     @endif
                 </div>
             @endif
+        </div>
+
+        <!-- INI KOTAK INPUT BARU UNTUK TELEGRAM -->
+        <div>
+            <x-input-label for="telegram_username" value="Username Telegram (Tanpa @)" />
+            <x-text-input wire:model="telegram_username" id="telegram_username" name="telegram_username" type="text" class="mt-1 block w-full" placeholder="Contoh: budisantoso" autocomplete="off" />
+            <x-input-error class="mt-2" :messages="$errors->get('telegram_username')" />
+            <p class="text-[10px] text-gray-500 mt-1 font-bold uppercase">Isi untuk integrasi notifikasi & cek koin via bot.</p>
         </div>
 
         <div class="flex items-center gap-4">
