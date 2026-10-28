@@ -45,7 +45,6 @@ class MissionBoard extends Component
 
     public function createMission()
     {
-        // Cek Izin: Hanya Super Admin ATAU orang yang dicentang 'Buat Misi' yang boleh
         if (!Auth::user()->hasRole('Super Admin') && !Auth::user()->can('Buat Misi')) {
             abort(403, 'Akses Ditolak: Kamu tidak memiliki izin untuk membuat misi.');
         }
@@ -86,13 +85,52 @@ class MissionBoard extends Component
             'reward_coins' => $this->reward_coins,
             'status' => 'Available',
             'file_path' => $uploadedData, 
-            'creator_id' => Auth::id(), // <-- SISTEM MENCATAT SIAPA YANG MEMBUAT MISI INI
+            'creator_id' => Auth::id(), 
         ]);
 
+        // MENGIRIM NOTIFIKASI TELEGRAM DENGAN LINK DINAMIS (ROUTE) & MENYIMPAN MESSAGE ID
         try {
-            if (env('TELEGRAM_BOT_TOKEN') && env('TELEGRAM_CHAT_ID')) {
-                Notification::route('telegram', env('TELEGRAM_CHAT_ID'))
-                            ->notify(new NewMissionNotification($newTask));
+            $telegramToken = env('TELEGRAM_BOT_TOKEN');
+            $telegramChatId = env('TELEGRAM_CHAT_ID');
+            
+            if ($telegramToken && $telegramChatId) {
+                $detailUrl = route('mission.detail', $newTask->id);
+                
+                $isiPesan = "🚨 *NEW MISSION UNLOCKED!* 🚨\n\n"
+                          . "Bos baru saja menjatuhkan misi baru:\n\n"
+                          . "📌 *Judul:* {$this->title}\n"
+                          . "📅 *Deadline:* " . \Carbon\Carbon::parse($this->due_date)->format('d M Y') . "\n"
+                          . "🪙 *Reward:* {$this->reward_coins} Koin\n\n";
+
+                if (count($uploadedData) > 0) {
+                    $isiPesan .= "📁 *Bahan Mentahan:*\n";
+                    foreach ($uploadedData as $index => $file) {
+                        $isiPesan .= "▫️ [Buka File " . ($index + 1) . "](" . $file['url'] . ")\n";
+                    }
+                    $isiPesan .= "\n";
+                }
+
+                $isiPesan .= "Ayo segera buka web Crew HQ dan ambil misinya! 🏃‍♂️💨\n\n";
+                $isiPesan .= "👉 [Klik di Sini untuk Lihat & Ambil Misi]({$detailUrl})";
+
+                $response = \Illuminate\Support\Facades\Http::withoutVerifying()
+                    ->timeout(30)
+                    ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                        'chat_id'      => $telegramChatId,
+                        'text'         => $isiPesan,
+                        'parse_mode'   => 'Markdown',
+                        'disable_web_page_preview' => true,
+                    ]);
+
+                // Simpan ID Pesan Telegram untuk dihapus nanti
+                if ($response->successful()) {
+                    $data = $response->json();
+                    if (isset($data['result']['message_id'])) {
+                        $metrics = $newTask->platform_metrics ?? [];
+                        $metrics['telegram_message_id'] = $data['result']['message_id'];
+                        $newTask->update(['platform_metrics' => $metrics]);
+                    }
+                }
             }
         } catch (\Exception $e) {}
 
@@ -191,29 +229,34 @@ class MissionBoard extends Component
             try {
                 $telegramToken = env('TELEGRAM_BOT_TOKEN');
                 $telegramChatId = env('TELEGRAM_CHAT_ID');
-                $linkGoogleDrive = 'https://drive.google.com/drive/folders/' . env('GOOGLE_DRIVE_FOLDER_ID');
                 
                 if ($telegramToken && $telegramChatId) {
+                    $detailUrl = route('mission.detail', $task->id);
                     $catatan = $this->submissionNotes ? $this->submissionNotes : 'Tidak ada catatan.';
                     
                     $isiPesan = "🎉 *LAPORAN MISI SELESAI - CREW HQ!* 🎉\n\n"
                               . "Halo Tim! Ada tugas yang telah diselesaikan:\n\n"
                               . "📌 *Nama Tugas:* {$task->title}\n"
                               . "👤 *Diselesaikan Oleh:* {$task->assignee->name}\n"
-                              . "🪙 *Reward Koin:* +{$task->reward_coins} Poin\n"
-                              . "💬 *Catatan Staf:* _{$catatan}_\n"
-                              . "📁 *Status File:* Sudah berhasil diunggah ke Google Drive\n\n"
-                              . "Silakan klik tombol di bawah ini untuk memeriksa hasil pekerjaannya:";
+                              . "💬 *Catatan Staf:* _{$catatan}_\n\n";
 
-                    $tombolDrive = ['inline_keyboard' => [[['text' => '📂 Buka creative_hq_storage', 'url' => $linkGoogleDrive]]]];
+                    if (count($uploadedData) > 0) {
+                        $isiPesan .= "🖼️ *Hasil Karya / Bukti Tayang:*\n";
+                        foreach ($uploadedData as $index => $file) {
+                            $isiPesan .= "▫️ [Lihat Hasil " . ($index + 1) . "](" . $file['url'] . ")\n";
+                        }
+                        $isiPesan .= "\n";
+                    }
 
-                    Http::withoutVerifying()
+                    $isiPesan .= "👉 [Klik di Sini untuk Review Tugas]({$detailUrl})";
+
+                    \Illuminate\Support\Facades\Http::withoutVerifying()
                         ->timeout(30)
                         ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
                             'chat_id'      => $telegramChatId,
                             'text'         => $isiPesan,
                             'parse_mode'   => 'Markdown',
-                            'reply_markup' => json_encode($tombolDrive),
+                            'disable_web_page_preview' => true,
                         ]);
                 }
             } catch (\Exception $e) {}
@@ -245,6 +288,32 @@ class MissionBoard extends Component
 
         if ($task->status === 'Submitted') {
             $task->update(['status' => 'In Progress', 'revision_notes' => $this->revisionNotes]);
+            
+            try {
+                $telegramToken = env('TELEGRAM_BOT_TOKEN');
+                $telegramChatId = env('TELEGRAM_CHAT_ID');
+                
+                if ($telegramToken && $telegramChatId) {
+                    $detailUrl = route('mission.detail', $task->id);
+                    $player = $task->assignee;
+                    $isiPesan = "⚠️ *REVISI TUGAS DIBUTUHKAN!* ⚠️\n\n"
+                              . "Halo {$player->name}, tugasmu dikembalikan untuk diperbaiki:\n\n"
+                              . "📌 *Tugas:* {$task->title}\n"
+                              . "💬 *Catatan Bos:* _{$this->revisionNotes}_\n\n"
+                              . "Silakan cek Mission Board, perbaiki, dan submit ulang ya! 💪\n\n"
+                              . "👉 [Klik di Sini untuk Lihat Detail Revisi]({$detailUrl})";
+
+                    \Illuminate\Support\Facades\Http::withoutVerifying()
+                        ->timeout(30)
+                        ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                            'chat_id'      => $telegramChatId,
+                            'text'         => $isiPesan,
+                            'parse_mode'   => 'Markdown',
+                            'disable_web_page_preview' => true,
+                        ]);
+                }
+            } catch (\Exception $e) {}
+
             $this->closeRevisionModal();
             session()->flash('message', 'Misi dikembalikan ke staf untuk direvisi! 📝');
         }
@@ -263,6 +332,32 @@ class MissionBoard extends Component
                 $player->coins += $task->reward_coins;
                 $player->save();
             }
+
+            try {
+                $telegramToken = env('TELEGRAM_BOT_TOKEN');
+                $telegramChatId = env('TELEGRAM_CHAT_ID');
+                
+                if ($telegramToken && $telegramChatId) {
+                    $detailUrl = route('mission.detail', $task->id);
+                    $isiPesan = "✅ *MISI DISETUJUI (APPROVED)!* ✅\n\n"
+                              . "Kerja bagus! Misi berikut telah diverifikasi:\n\n"
+                              . "📌 *Nama Tugas:* {$task->title}\n"
+                              . "👤 *Dikerjakan Oleh:* {$player->name}\n"
+                              . "💰 *Hadiah Cair:* +{$task->reward_coins} Koin\n\n"
+                              . "Koin sudah otomatis masuk ke dompetmu! 🥳\n\n"
+                              . "👉 [Klik di Sini untuk Lihat Tugas]({$detailUrl})";
+
+                    Http::withoutVerifying()
+                        ->timeout(30)
+                        ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                            'chat_id'      => $telegramChatId,
+                            'text'         => $isiPesan,
+                            'parse_mode'   => 'Markdown',
+                            'disable_web_page_preview' => true,
+                        ]);
+                }
+            } catch (\Exception $e) {}
+
             session()->flash('message', 'Misi Disetujui! Koin hadiah dikirim. 💰✅');
         }
     }
@@ -271,6 +366,29 @@ class MissionBoard extends Component
     {
         if (!Auth::user()->hasRole('Super Admin')) abort(403);
         $task = Task::findOrFail($taskId);
+
+        // --- MENGHAPUS PESAN TELEGRAM LAMA & MENGIRIM NOTIFIKASI DIHAPUS ---
+        try {
+            $telegramToken = env('TELEGRAM_BOT_TOKEN');
+            $telegramChatId = env('TELEGRAM_CHAT_ID');
+            $metrics = is_array($task->platform_metrics) ? $task->platform_metrics : [];
+            
+            if ($telegramToken && $telegramChatId && isset($metrics['telegram_message_id'])) {
+                \Illuminate\Support\Facades\Http::withoutVerifying()
+                    ->post("https://api.telegram.org/bot{$telegramToken}/deleteMessage", [
+                        'chat_id'    => $telegramChatId,
+                        'message_id' => $metrics['telegram_message_id']
+                    ]);
+
+                \Illuminate\Support\Facades\Http::withoutVerifying()
+                    ->post("https://api.telegram.org/bot{$telegramToken}/sendMessage", [
+                        'chat_id'    => $telegramChatId,
+                        'text'       => "🗑️ *MISI DIBATALKAN / DIHAPUS!*\n\nMisi berjudul *{$task->title}* telah ditarik kembali oleh Bos dan tidak lagi tersedia.",
+                        'parse_mode' => 'Markdown'
+                    ]);
+            }
+        } catch (\Exception $e) {}
+        // -------------------------------------------------------------------
 
         if (is_array($task->file_path)) {
             foreach ($task->file_path as $file) {
