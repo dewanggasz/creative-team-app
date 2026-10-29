@@ -2,11 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Models\Task;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\Telegram\TelegramChannel;
 use NotificationChannels\Telegram\TelegramMessage;
-use App\Models\Task;
 
 class NewMissionNotification extends Notification
 {
@@ -39,15 +39,14 @@ class NewMissionNotification extends Notification
         $url = url('/missions');
 
         return TelegramMessage::create()
-            // Mengambil ID tujuan dari .env
-            ->to(env('TELEGRAM_CHAT_ID'))
+            ->to(config('services.telegram.chat_id'))
             // Isi pesan menggunakan Markdown (tebal, miring, dll)
-            ->content("🚨 *NEW MISSION UNLOCKED!* 🚨\n\n" .
-                      "Bos baru saja menjatuhkan misi baru untuk diselesaikan:\n\n" .
-                      "🎯 *Judul Misi:* {$this->task->title}\n" .
-                      "📱 *Platform:* {$this->task->platform}\n" .
-                      "⏳ *Deadline:* {$this->task->due_date->format('d M Y')}\n\n" .
-                      "Segera login ke HUB HQ dan kerjakan untuk mendapatkan koin/exp! 🔥")
+            ->content("🚨 *NEW MISSION UNLOCKED!* 🚨\n\n".
+                      "Bos baru saja menjatuhkan misi baru untuk diselesaikan:\n\n".
+                      "🎯 *Judul Misi:* {$this->task->title}\n".
+                      "📱 *Platform:* {$this->task->platform}\n".
+                      "⏳ *Deadline:* {$this->task->due_date->format('d M Y')}\n\n".
+                      'Segera login ke HUB HQ dan kerjakan untuk mendapatkan koin/exp! 🔥')
             // Tombol interaktif di bawah chat Telegram
             ->button('🎮 Buka Mission Board', $url);
     }

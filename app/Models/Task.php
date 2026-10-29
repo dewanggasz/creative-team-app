@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Task extends Model
 {
@@ -33,6 +32,7 @@ class Task extends Model
         'likes',
         'comments',
         'platform_metrics',
+        'gdrive_main_folder_id',
     ];
 
     /**
@@ -41,7 +41,7 @@ class Task extends Model
     protected function casts(): array
     {
         return [
-            'platform' => 'array', 
+            'platform' => 'array',
             'platform_metrics' => 'array',
             'file_path' => 'array',
             'submission_file_path' => 'array',
