@@ -1,5 +1,25 @@
-<div>
+<selection-tag><div>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- FULLSCREEN LOADING OVERLAY (UNTUK AI & PDF) -->
+    <div wire:loading.flex wire:target="exportPDF, generateAIInsight" class="fixed top-0 left-0 w-screen h-screen z-[9999] bg-blue-950/95 backdrop-blur-md flex-col items-center justify-center overflow-hidden">
+        <!-- Spinner SVG Keren -->
+        <svg class="animate-spin h-20 w-20 sm:h-24 sm:w-24 text-purple-400 mb-6 sm:mb-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        
+        <!-- Teks Berubah Tergantung Tombol yang Ditekan -->
+        <div wire:loading.block wire:target="exportPDF" class="text-center px-4 w-full">
+            <p class="text-white font-black text-xl sm:text-3xl tracking-widest animate-pulse">MENYIAPKAN PDF...</p>
+            <p class="text-blue-300 font-bold text-xs sm:text-base mt-2">Menyusun halaman dan grafik laporan.</p>
+        </div>
+        
+        <div wire:loading.block wire:target="generateAIInsight" class="text-center px-4 w-full">
+            <p class="text-white font-black text-xl sm:text-3xl tracking-widest animate-pulse">AI SEDANG BERPIKIR...</p>
+            <p class="text-purple-300 font-bold text-xs sm:text-base mt-2">Membaca data dan merumuskan strategi jitu.</p>
+        </div>
+    </div>
 
     <!-- TOAST NOTIFICATION -->
     <div x-data="{ show: false, message: '' }" 
@@ -17,6 +37,13 @@
             </h1>
         </div>
     </div>
+
+    <!-- MUNCULKAN ERROR FLASH MESSAGE DI SINI -->
+    @if (session()->has('error'))
+        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative px-4 sm:px-0">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <!-- AREA FILTER & TOMBOL PDF -->
     <div class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row justify-center items-center gap-4 relative z-10 px-4 sm:px-0">
@@ -370,6 +397,50 @@
                 @endif
             </div>
         </div>
+
+        <!-- BAGIAN BARU: STRATEGIC AI INSIGHTS -->
+        @if($isSuperAdmin)
+        <div class="mt-12 bg-indigo-950 border-8 border-indigo-900 rounded-[2.5rem] p-6 sm:p-10 shadow-[0_15px_30px_rgba(0,0,0,0.4)] relative overflow-hidden text-white">
+            <!-- Background Decoration -->
+            <div class="absolute top-0 right-0 w-64 h-64 bg-purple-600 rounded-full mix-blend-multiply filter blur-3xl opacity-30 pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-64 h-64 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-30 pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b-2 border-indigo-800 pb-6 mb-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-indigo-800 rounded-2xl border-4 border-indigo-600 flex items-center justify-center text-2xl shadow-inner shrink-0">🤖</div>
+                        <div>
+                            <h2 class="text-2xl font-black text-indigo-100 uppercase tracking-wide flex items-center gap-2">
+                                Strategic AI Insights <span class="bg-indigo-600 text-[10px] px-2 py-0.5 rounded-full border border-indigo-400">Powered by Gemini</span>
+                            </h2>
+                            <p class="text-indigo-300 font-bold text-xs mt-1">Hasilkan analisis masalah dan solusi strategis secara instan berdasarkan data saat ini.</p>
+                        </div>
+                    </div>
+                    
+                    <button wire:click="generateAIInsight" class="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-indigo-500 border-b-4 border-indigo-700 text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 hover:from-purple-400 hover:to-indigo-400 transition shadow-[0_5px_15px_rgba(79,70,229,0.4)] flex justify-center items-center gap-2 cursor-pointer shrink-0">
+                        <span wire:loading.remove wire:target="generateAIInsight">✨ GENERATE AI INSIGHT</span>
+                        <span wire:loading wire:target="generateAIInsight">🧠 MENGANALISIS... ⏳</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Textarea Issue -->
+                    <div class="flex flex-col">
+                        <label class="font-black text-indigo-200 uppercase text-xs tracking-widest mb-3 flex items-center gap-2"><span class="text-lg">⚠️</span> Identifikasi Masalah (Issues)</label>
+                        <textarea wire:model="aiIssue" rows="6" class="w-full bg-indigo-900/50 border-4 border-indigo-700 rounded-2xl p-4 font-bold text-indigo-50 focus:outline-none focus:border-purple-400 transition leading-relaxed shadow-inner placeholder-indigo-700" placeholder="AI akan menuliskan identifikasi masalah dan tren di sini... Bisa diedit secara manual."></textarea>
+                    </div>
+
+                    <!-- Textarea Solution -->
+                    <div class="flex flex-col">
+                        <label class="font-black text-indigo-200 uppercase text-xs tracking-widest mb-3 flex items-center gap-2"><span class="text-lg">💡</span> Solusi Strategis (Solutions)</label>
+                        <textarea wire:model="aiSolution" rows="6" class="w-full bg-indigo-900/50 border-4 border-indigo-700 rounded-2xl p-4 font-bold text-indigo-50 focus:outline-none focus:border-green-400 transition leading-relaxed shadow-inner placeholder-indigo-700" placeholder="AI akan menuliskan strategi taktis dan solusi di sini... Bisa diedit secara manual."></textarea>
+                    </div>
+                </div>
+                <p class="text-center text-indigo-400 font-bold text-[10px] uppercase mt-6 tracking-widest">Catatan yang ada di atas akan otomatis disematkan di halaman terakhir PDF Export.</p>
+            </div>
+        </div>
+        @endif
+
     </div>
 
     <!-- SCRIPT ALPINE & CHART.JS -->

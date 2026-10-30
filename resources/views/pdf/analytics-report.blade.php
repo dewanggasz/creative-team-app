@@ -34,10 +34,9 @@
 
         /* Pembatas Halaman */
         .slide { page-break-after: always; width: 100%; }
-        .slide-fluid { width: 100%; } /* Untuk Halaman 3 yang mengalir dinamis */
+        .slide-fluid { width: 100%; } 
 
-        /* Judul besar sengaja memakai weight normal + letter-spacing rapat
-           supaya terlihat "editorial" seperti desain referensi */
+        /* Judul besar sengaja memakai weight normal + letter-spacing rapat */
         h1, h2, h3, p { margin: 0; padding: 0; font-weight: normal; }
 
         .t-display { font-size: 44px; line-height: 1.05; letter-spacing: -2px; font-weight: normal; }
@@ -56,10 +55,7 @@
         .pill-mint { background: #5fef93; color: #0f1110; }
         .pill-fog  { background: #ededed; color: #3d413e; }
 
-        /* Top bar (brand + navigasi + label laporan) */
         table.topbar { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        /* Dibuat inline-block dengan padding + line-height yang sama seperti pill/nav,
-           supaya garis tengahnya sejajar dengan pill di sebelahnya (DomPDF) */
         .brand { display: inline-block; padding: 5px 0; font-size: 13px; line-height: 12px; font-weight: bold; letter-spacing: -0.3px; color: #0f1110; }
         .nav-item { display: inline-block; padding: 5px 13px; border-radius: 18px; font-size: 10px; color: #6b706c; }
         .nav-active { background: #5fef93; color: #0f1110; font-weight: bold; }
@@ -76,7 +72,6 @@
         .tile-mint .t-body { color: #135c32; }
         .tile-mint .t-cap  { color: #135c32; }
 
-        /* Dekorasi kapsul di hero (pengganti gambar 3D pada referensi) */
         .capsule { border-radius: 40px; }
         .capsule-1 { background-color: #f3f3f1; }
         .capsule-2 { background-color: #cfd3cf; }
@@ -93,18 +88,14 @@
            4. TABEL DATA (ANTI TERPOTONG DI TENGAH BARIS)
            ========================================================= */
         table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 6px; page-break-inside: auto; }
-        /* Trik mengulang Header saat pindah halaman */
         table.data-table thead { display: table-header-group; }
-        /* Mencegah Baris/Teks terpotong setengah saat halaman habis */
         table.data-table tr { page-break-inside: avoid; page-break-after: auto; }
 
         table.data-table th { color: #7b807c; font-size: 10px; font-weight: bold; border-bottom: 1px solid #cfd2cf; padding: 10px 6px; text-align: left; }
         table.data-table td { padding: 11px 6px; font-size: 12px; border-bottom: 1px solid #dcdedc; color: #0f1110; }
-        /* Pastikan alignment header ikut kolomnya (selector lebih spesifik dari rule th di atas) */
         table.data-table th.text-center, table.data-table td.text-center { text-align: center; }
         table.data-table th.text-right,  table.data-table td.text-right  { text-align: right; }
 
-        /* Varian header hitam (halaman 3) */
         table.table-ink th { background-color: #0f1110; color: #d3d7d3; border-bottom: none; padding: 13px 8px; }
         table.table-ink th.th-first { border-radius: 14px 0 0 14px; padding-left: 20px; }
         table.table-ink th.th-last  { border-radius: 0 14px 14px 0; padding-right: 20px; }
@@ -113,21 +104,20 @@
         table.table-ink td.td-last  { padding-right: 20px; }
         table.table-ink td.td-title { font-weight: bold; }
 
-        /* Lencana nomor urut leaderboard */
-        /* Jangan pakai line-height besar untuk centering: DomPDF menaruh teks lebih rendah.
-           Pakai pola yang sama dengan .pill (line-height kecil + padding atas/bawah sama): 7 + 12 + 7 = 26px */
         .rank { width: 26px; height: 12px; padding: 7px 0; line-height: 12px; border-radius: 13px; background: #ffffff; color: #0f1110; font-size: 10px; font-weight: bold; text-align: center; }
         .rank-1 { background: #5fef93; }
 
         .coin-up   { color: #177a45; font-weight: bold; }
         .coin-down { color: #d23b3b; font-weight: bold; }
 
-        /* Status (nama class dipertahankan agar logic $statusClass tidak berubah) */
         .status-badge { display: inline-block; padding: 5px 14px; border-radius: 14px; font-size: 9px; font-weight: bold; }
-        .bg-green  { background-color: #5fef93; color: #0f1110; }                          /* Completed   */
-        .bg-blue   { background-color: #1b4d2e; color: #ffffff; }                          /* Submitted   */
-        .bg-orange { background-color: #ffffff; color: #0f1110; border: 1px solid #0f1110; } /* In Progress */
-        .bg-gray   { background-color: #ededed; color: #5c615d; }                          /* Lainnya     */
+        .bg-green  { background-color: #5fef93; color: #0f1110; }                          
+        .bg-blue   { background-color: #1b4d2e; color: #ffffff; }                          
+        .bg-orange { background-color: #ffffff; color: #0f1110; border: 1px solid #0f1110; } 
+        .bg-gray   { background-color: #ededed; color: #5c615d; }                          
+
+        /* CLASS KHUSUS PEMUTUS HALAMAN DOMPDF */
+        .page-break { page-break-after: always; display: block; width: 100%; }
 
         /* =========================================================
            5. BAR CHART (CSS ONLY)
@@ -146,15 +136,27 @@
 
         .text-right { text-align: right; }
         .text-center { text-align: center; }
+        
+        /* List style untuk Insight AI */
+        ul.ai-list { padding-left: 15px; margin-top: 5px; margin-bottom: 5px; }
+        ul.ai-list li { margin-bottom: 6px; }
     </style>
 </head>
 <body>
+    @php
+        // PELAMPUNG PENYELAMAT MASSAL (Mencegah semua jenis Undefined Variable Error)
+        $stats = $stats ?? ['digital' => ['total'=>0,'completed'=>0], 'email' => ['total'=>0,'completed'=>0,'sent'=>0], 'internal' => ['total'=>0,'completed'=>0]];
+        $topPlayers = $topPlayers ?? collect();
+        $finalPlatformER = $finalPlatformER ?? [];
+        $tasksList = $tasksList ?? collect();
+        $maxCoin = $maxCoin ?? 1; // Mencegah error pembagian dengan nol
+        $periodLabel = $periodLabel ?? 'Periode Berjalan';
+    @endphp
 
     <!-- =========================================================
          SLIDE 1: OVERVIEW KAMPANYE
          ========================================================= -->
     <div class="slide">
-
         <!-- TOP BAR -->
         <table class="topbar">
             <tr>
@@ -171,11 +173,10 @@
             </tr>
         </table>
 
-        <!-- HERO (KOTAK GELAP BESAR) -->
+        <!-- HERO -->
         <div class="tile tile-ink" style="padding: 32px 36px;">
             <table class="layout-grid">
                 <tr>
-                    <!-- Teks hero -->
                     <td width="57%" valign="top">
                         <div class="pill pill-mint">Presentation {{ \Carbon\Carbon::now()->format('Y') }}</div>
                         <h1 class="t-display" style="margin-top: 20px; color: #ffffff;">Performance Report<br>Presentation</h1>
@@ -184,19 +185,16 @@
                         <table class="layout-grid" style="margin-top: 40px;">
                             <tr>
                                 <td width="45%">
-                                    <!-- Kedua blok nilai dibuat tinggi total sama (54px) supaya caption di bawahnya sejajar -->
                                     <div class="t-num-xl" style="height: 54px; color: #5fef93;">{{ $stats['digital']['total'] + $stats['email']['total'] + $stats['internal']['total'] }}</div>
                                     <p class="t-cap" style="margin-top: 8px;">Total misi terdaftar</p>
                                 </td>
                                 <td width="55%">
-                                    <div style="height: 36px; padding-top: 18px; font-size: 26px; letter-spacing: -1px; color: #ffffff;">{{ $periodLabel }}</div>
+                                    <div style="height: 36px; padding-top: 18px; font-size: 26px; letter-spacing: -1px; color: #ffffff;">{{ $periodLabel ?? 'Periode Berjalan' }}</div>
                                     <p class="t-cap" style="margin-top: 8px;">Periode laporan</p>
                                 </td>
                             </tr>
                         </table>
                     </td>
-
-                    <!-- Dekorasi kapsul -->
                     <td width="43%" valign="top">
                         <table class="layout-grid">
                             <tr>
@@ -220,13 +218,10 @@
             </table>
         </div>
 
-        <!-- SPACER VERTIKAL -->
         <div style="height: 20px;"></div>
 
-        <!-- BARIS TILE (3 KOTAK) -->
         <table class="layout-grid">
             <tr>
-                <!-- Sosmed & Web -->
                 <td width="30%" valign="top">
                     <div class="tile tile-mint" style="height: 136px;">
                         <div class="pill pill-ink">Sosmed &amp; Web</div>
@@ -235,10 +230,7 @@
                         <p class="t-cap" style="margin-top: 10px; border-top: 1px solid #2f9f5b; padding-top: 8px;">Dari total {{ $stats['digital']['total'] }} misi</p>
                     </div>
                 </td>
-
                 <td width="2%"></td>
-
-                <!-- Email Marketing -->
                 <td width="30%" valign="top">
                     <div class="tile tile-forest" style="height: 136px;">
                         <div class="pill pill-mint">Email Mrkt.</div>
@@ -247,10 +239,7 @@
                         <p class="t-body" style="margin-top: 10px; border-top: 1px solid #2f6a46; padding-top: 8px; color: #5fef93;">Terkirim: <b>{{ number_format($stats['email']['sent']) }}</b></p>
                     </div>
                 </td>
-
                 <td width="2%"></td>
-
-                <!-- Internal Design -->
                 <td width="36%" valign="top">
                     <div class="tile tile-fog" style="height: 136px;">
                         <table class="layout-grid">
@@ -276,7 +265,6 @@
          SLIDE 2: DATA & GRAFIK (ANALYTICS)
          ========================================================= -->
     <div class="slide">
-
         <!-- TOP BAR -->
         <table class="topbar">
             <tr>
@@ -295,12 +283,10 @@
 
         <table class="layout-grid">
             <tr>
-                <!-- KOLOM KIRI -->
                 <td width="46%" valign="top">
                     <div class="tile tile-fog" style="height: 474px;">
                         <div class="pill pill-ink">Leaderboard</div>
                         <h2 class="t-title" style="margin-top: 16px; margin-bottom: 10px;">Top Achievers</h2>
-
                         <table class="data-table">
                             <thead>
                                 <tr>
@@ -323,26 +309,17 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr>
-                                        <td colspan="4" class="text-center t-body" style="padding: 20px;">Belum ada aktivitas.</td>
-                                    </tr>
+                                    <tr><td colspan="4" class="text-center t-body" style="padding: 20px;">Belum ada aktivitas.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                 </td>
-
-                <!-- SPACER -->
                 <td width="3%"></td>
-
-                <!-- KOLOM KANAN -->
                 <td width="51%" valign="top">
-
-                    <!-- Chart Atas -->
                     <div class="tile tile-ink" style="height: 200px; margin-bottom: 18px;">
                         <h3 class="t-card">Distribusi Pendapatan</h3>
                         <p class="t-cap" style="margin-top: 4px;">Total koin per karyawan (top 4)</p>
-
                         <table class="chart-table">
                             @forelse($topPlayers->take(4) as $player)
                                 @php
@@ -352,9 +329,7 @@
                                 <tr>
                                     <td width="30%" class="chart-label">{{ substr($player->name, 0, 10) }}</td>
                                     <td width="55%">
-                                        <div class="chart-bar-bg">
-                                            <div class="chart-bar-fill neon" style="width: {{ $safePercentage }}%;"></div>
-                                        </div>
+                                        <div class="chart-bar-bg"><div class="chart-bar-fill neon" style="width: {{ $safePercentage }}%;"></div></div>
                                     </td>
                                     <td width="15%" class="chart-value">{{ $player->period_coins }}</td>
                                 </tr>
@@ -363,21 +338,16 @@
                             @endforelse
                         </table>
                     </div>
-
-                    <!-- Chart Bawah -->
                     <div class="tile tile-forest" style="height: 200px;">
                         <h3 class="t-card">Kualitas Konten Publik</h3>
                         <p class="t-cap" style="margin-top: 4px;">Rata-rata engagement rate (%)</p>
-
                         <table class="chart-table">
                             @forelse(array_slice($finalPlatformER, 0, 4) as $plat => $er)
                                 @php $safeER = min(100, $er); @endphp
                                 <tr>
                                     <td width="30%" class="chart-label">{{ $plat }}</td>
                                     <td width="55%">
-                                        <div class="chart-bar-bg">
-                                            <div class="chart-bar-fill neon" style="width: {{ $safeER }}%;"></div>
-                                        </div>
+                                        <div class="chart-bar-bg"><div class="chart-bar-fill neon" style="width: {{ $safeER }}%;"></div></div>
                                     </td>
                                     <td width="15%" class="chart-value">{{ $er }}%</td>
                                 </tr>
@@ -386,7 +356,6 @@
                             @endforelse
                         </table>
                     </div>
-
                 </td>
             </tr>
         </table>
@@ -396,7 +365,6 @@
          SLIDE 3: RINCIAN TUGAS DINAMIS (ANTI-PECAH)
          ========================================================= -->
     <div class="slide-fluid">
-
         <!-- TOP BAR -->
         <table class="topbar">
             <tr>
@@ -413,7 +381,6 @@
             </tr>
         </table>
 
-        <!-- Judul (tanpa kotak pembungkus agar tabel panjang tidak pecah aneh antar halaman) -->
         <h2 class="t-title" style="margin-top: 6px;">Daftar Eksekusi Misi</h2>
         <p class="t-body" style="margin-top: 6px; margin-bottom: 14px;">Rincian seluruh tugas dan kampanye berdasarkan periode laporan.</p>
 
@@ -431,7 +398,6 @@
                     @php
                         $plats = is_array($t->platform) ? $t->platform : (json_decode($t->platform, true) ?? []);
                         $mainPlatform = count($plats) > 0 ? $plats[0] : '-';
-
                         $statusClass = 'bg-gray';
                         if($t->status === 'Completed') $statusClass = 'bg-green';
                         elseif($t->status === 'Submitted') $statusClass = 'bg-blue';
@@ -452,6 +418,92 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+
+    <!-- =========================================================
+         SLIDE 4: STRATEGIC INSIGHTS (AI) 
+         ========================================================= -->
+    @if(!empty($aiIssue) || !empty($aiSolution))
+    
+    <!-- PEMUTUS KERTAS MEMAKSA HALAMAN BARU -->
+    <div class="page-break"></div>
+
+    <div class="slide">
+        
+        <!-- TOP BAR -->
+        <table class="topbar">
+            <tr>
+                <td width="30%" valign="middle"><span class="brand">@CreativeNPS</span></td>
+                <td width="40%" valign="middle" align="center">
+                    <span class="nav-item">Overview</span>
+                    <span class="nav-item">Analytics</span>
+                    <span class="nav-item nav-active">Insights</span>
+                </td>
+                <td width="30%" valign="middle" align="right">
+                    <span class="pill pill-fog">Strategic insights</span>
+                    <span class="pill pill-ink">{{ \Carbon\Carbon::now()->format('Y') }}</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Judul Halaman -->
+        <div style="margin-bottom: 24px;">
+            <div class="pill pill-mint">Konsultan AI Executive</div>
+            <h2 class="t-display" style="margin-top: 16px; margin-bottom: 8px;">Strategic Insights &amp;<br>Future Recommendations</h2>
+            <p class="t-body" style="width: 70%;">Hasil analisis komprehensif terkait performa tim dan kampanye pada periode <b>{{ $periodLabel ?? 'Periode Berjalan' }}</b>.</p>
+        </div>
+
+        <table class="layout-grid">
+            <tr>
+                <!-- KOTAK ISSUE (Gelap) -->
+                <td width="48%" valign="top">
+                    <div class="tile tile-ink" style="height: 420px; border-radius: 20px;">
+                        <div class="pill pill-fog" style="background: #272c29; color: #a4aaa5;">01 / Issues & Challenges</div>
+                        <h3 class="t-card" style="margin-top: 16px; margin-bottom: 16px; color: #ffffff;">Identifikasi Masalah &amp;<br>Tantangan Operasional</h3>
+                        
+                        <div class="t-body" style="color: #d3d7d3; font-size: 11px; line-height: 1.6; text-align: left; padding-right: 10px;">
+                            {!! nl2br(e($aiIssue)) !!}
+                        </div>
+                    </div>
+                </td>
+                
+                <td width="4%"></td>
+
+                <!-- KOTAK SOLUTION (Hijau Tua) -->
+                <td width="48%" valign="top">
+                    <div class="tile tile-forest" style="height: 420px; border-radius: 20px;">
+                        <div class="pill pill-mint">02 / Strategic Solutions</div>
+                        <h3 class="t-card" style="margin-top: 16px; margin-bottom: 16px; color: #ffffff;">Rekomendasi Taktis &amp;<br>Strategi Resolusi</h3>
+                        
+                        <div class="t-body" style="color: #e6f6ec; font-size: 11px; line-height: 1.6; text-align: left; padding-right: 10px;">
+                            {!! nl2br(e($aiSolution)) !!}
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+    @endif
+
+    <!-- =========================================================
+         SLIDE 5: THANK YOU / CLOSING
+         ========================================================= -->
+    
+    <!-- PEMUTUS KERTAS MEMAKSA HALAMAN BARU -->
+    <div class="page-break"></div>
+
+    <div class="slide">
+        <!-- Mengganti Absolute Positioning dengan Padding atas agar dibaca oleh DomPDF -->
+        <div style="text-align: center; padding-top: 150px;">
+            <div class="pill pill-ink" style="margin-bottom: 16px;">End of Report</div>
+            <h1 class="t-display" style="font-size: 64px; color: #0f1110; margin-bottom: 24px;">Thank You.</h1>
+            <p class="t-body" style="font-size: 14px;">Laporan ini di-generate secara otomatis oleh AI & Sistem <b>Creative HQ</b>.<br>Dicetak pada: {{ \Carbon\Carbon::now()->format('d F Y, H:i') }}</p>
+            
+            <div style="margin-top: 60px;">
+                <div class="badge-circle" style="background-color: #0f1110; width: 40px; height: 40px; border-radius: 20px; display: inline-block;"></div>
+                <div style="margin-top: 12px; font-weight: bold; font-size: 14px;">@CreativeNPS</div>
+            </div>
+        </div>
     </div>
 
 </body>

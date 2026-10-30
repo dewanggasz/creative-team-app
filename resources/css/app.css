@@ -1,3 +1,228 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* =========================================================================
+   BASE
+   ========================================================================= */
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-mat-night font-sans text-moon antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid theme('colors.sky.DEFAULT');
+        outline-offset: 3px;
+        border-radius: 12px;
+    }
+
+    ::selection {
+        background: theme('colors.sky.DEFAULT');
+        color: theme('colors.ink.DEFAULT');
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/* =========================================================================
+   KOMPONEN
+   Skala jarak yang dipakai: 4, 8, 12, 16, 24, 32, 48, 64
+   (Tailwind: 1, 2, 3, 4, 6, 8, 12, 16)
+   ========================================================================= */
+@layer components {
+
+    /* ── Latar "meja biru malam" ───────────────────────────────────────── */
+    .hq-bg {
+        position: relative;
+        isolation: isolate;
+        background: linear-gradient(180deg, theme('colors.mat.DEFAULT') 0%, theme('colors.mat.deep') 100%);
+    }
+    /* butiran halus + grid tipis berona biru */
+    .hq-bg::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: .55;
+        background-image:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"),
+            linear-gradient(rgba(150, 200, 255, .045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(150, 200, 255, .045) 1px, transparent 1px);
+        background-size: 160px 160px, 64px 64px, 64px 64px;
+    }
+    /* dua cahaya biru lembut, diam */
+    .hq-bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background:
+            radial-gradient(60% 45% at 12% 0%, rgba(84, 160, 255, .20), transparent 70%),
+            radial-gradient(45% 40% at 95% 30%, rgba(70, 200, 230, .10), transparent 70%);
+    }
+
+    /* ── Container: tepi kiri-kanan selalu lurus ───────────────────────── */
+    .container-hq {
+        @apply mx-auto w-full max-w-hq px-5 sm:px-8 lg:px-12;
+    }
+
+    /* ── Merek: Creativly ──────────────────────────────────────────────── */
+    .wordmark {
+        @apply flex items-center gap-3 font-display text-[22px] font-extrabold tracking-title text-moon no-underline;
+        font-variation-settings: "wdth" 88;
+    }
+    /* logo: dua kartu yang ditumpuk, biru langit dan emas */
+    .wordmark-mark {
+        @apply relative block h-8 w-8 shrink-0;
+    }
+    .wordmark-mark::before,
+    .wordmark-mark::after {
+        content: "";
+        @apply absolute rounded-[7px];
+        width: 20px;
+        height: 26px;
+        top: 3px;
+    }
+    .wordmark-mark::before {
+        left: 2px;
+        background: theme('colors.sky.DEFAULT');
+        transform: rotate(-12deg);
+    }
+    .wordmark-mark::after {
+        left: 10px;
+        background: theme('colors.gold.DEFAULT');
+        box-shadow: -2px 0 0 theme('colors.mat.DEFAULT');
+        transform: rotate(8deg);
+    }
+
+    /* ── Tipografi display ─────────────────────────────────────────────── */
+    .display-hero {
+        @apply font-display font-extrabold tracking-display;
+        font-size: clamp(3.25rem, 7.5vw, 7rem);
+        line-height: .92;
+        font-variation-settings: "wdth" 85, "opsz" 96;
+    }
+    .display-page {
+        @apply font-display font-extrabold tracking-display;
+        font-size: clamp(3.5rem, 8vw, 7.5rem);
+        line-height: .9;
+        font-variation-settings: "wdth" 85, "opsz" 96;
+    }
+    .lede {
+        @apply max-w-[38ch] text-base leading-relaxed text-moon-2 sm:text-lg;
+    }
+
+    /* ── Tombol: tekanan "game" yang halus ─────────────────────────────── */
+    .btn {
+        @apply inline-flex h-12 select-none items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-[15px] font-extrabold no-underline;
+        transition: transform .09s theme('transitionTimingFunction.out'),
+                    box-shadow .09s theme('transitionTimingFunction.out'),
+                    filter .2s, background-color .2s;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 0 0 transparent !important; }
+    .btn:disabled, .btn[aria-disabled="true"] { @apply cursor-not-allowed opacity-60; }
+    .btn:disabled:active { transform: none; }
+
+    .btn-sky   { @apply bg-sky text-ink;        box-shadow: 0 3px 0 theme('colors.sky.deep'); }
+    .btn-gold  { @apply bg-gold text-gold-ink;  box-shadow: 0 3px 0 theme('colors.gold.deep'); }
+    .btn-ink   { @apply bg-ink text-ivory;      box-shadow: 0 3px 0 #000; }
+    .btn-prog  { @apply bg-status-prog text-ink; box-shadow: 0 3px 0 #A84A10; }
+    .btn-done  { @apply bg-status-done text-ink; box-shadow: 0 3px 0 #13865A; }
+    /* di atas latar gelap */
+    .btn-ghost { @apply border border-mat-line bg-mat-2 text-moon; }
+    .btn-ghost:hover { @apply border-sky/40; filter: none; }
+    /* di atas kartu terang */
+    .btn-line  { @apply bg-transparent px-4 text-ink; box-shadow: inset 0 0 0 2px rgba(14, 34, 64, .18); }
+    .btn-line:hover { box-shadow: inset 0 0 0 2px rgba(14, 34, 64, .4); filter: none; }
+    .btn-icon  { @apply w-12 px-0; }
+
+    /* ── Token koin ────────────────────────────────────────────────────── */
+    .token {
+        --s: 36px;
+        width: var(--s);
+        height: var(--s);
+        @apply grid shrink-0 place-items-center rounded-full font-display font-extrabold text-gold-ink;
+        font-size: calc(var(--s) * .34);
+        font-variant-numeric: tabular-nums;
+        background: radial-gradient(circle at 34% 28%, #FFF1C2 0, #FFC94A 42%, #D99A1C 100%);
+        box-shadow:
+            inset 0 0 0 2px theme('colors.gold.deep'),
+            inset 0 0 0 5px #FFD978,
+            inset 0 0 0 6px rgba(184, 122, 18, .6),
+            0 3px 0 #7A4E06;
+    }
+
+    /* ── Motif status (dipakai kartu misi & ilustrasi) ─────────────────── */
+    .art {
+        --c: theme('colors.status.avail');
+        @apply relative overflow-hidden rounded-2xl;
+        background-color: var(--c);
+    }
+    .art::before { content: ""; position: absolute; inset: 0; }
+    .art[data-status="avail"]::before  { background: repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0 9px, transparent 9px 22px); }
+    .art[data-status="prog"]   { --c: theme('colors.status.prog'); }
+    .art[data-status="prog"]::before   { background: repeating-radial-gradient(circle at 85% 115%, rgba(255,255,255,.24) 0 7px, transparent 7px 19px); }
+    .art[data-status="review"] { --c: theme('colors.status.review'); }
+    .art[data-status="review"]::before { background: radial-gradient(rgba(255,255,255,.4) 2px, transparent 2.6px) 0 0 / 15px 15px; }
+    .art[data-status="done"]   { --c: theme('colors.status.done'); }
+    .art[data-status="done"]::before   { background: conic-gradient(rgba(255,255,255,.2) 25%, transparent 0 50%, rgba(255,255,255,.2) 0 75%, transparent 0) 0 0 / 26px 26px; }
+
+    .status-pill {
+        @apply inline-flex h-8 items-center gap-2 rounded-full bg-ivory px-3 text-[13px] font-extrabold text-ink;
+    }
+    .status-pill::before {
+        content: "";
+        @apply h-2 w-2 rounded-full;
+        background: var(--c, theme('colors.status.avail'));
+        box-shadow: 0 0 0 2px rgba(14, 34, 64, .15);
+    }
+
+    /* ── Kipas kartu di halaman awal (dekoratif) ───────────────────────── */
+    .fan {
+        @apply relative mx-auto h-[330px] w-full max-w-[520px] sm:h-[440px];
+    }
+    .fan-card {
+        --r: 0deg;
+        --x: 0%;
+        --y: 0px;
+        @apply absolute left-1/2 top-1/2 flex w-[196px] flex-col gap-3 rounded-[24px] bg-ivory p-2.5 text-ink shadow-card sm:w-[248px] sm:gap-4 sm:rounded-card sm:p-3;
+        transform: translate(-50%, -50%) translateX(var(--x)) translateY(var(--y)) rotate(var(--r));
+        transition: transform .5s theme('transitionTimingFunction.out');
+        animation: fan-in .8s theme('transitionTimingFunction.out') both;
+        animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+    }
+    .fan-card .art { @apply h-[112px] sm:h-[150px]; }
+    .fan-card:nth-child(1) { --r: -13deg; --x: -46%; --y: 18px; --i: 0; }
+    .fan-card:nth-child(2) { --r: 11deg;  --x: 46%;  --y: 26px; --i: 1; }
+    .fan-card:nth-child(3) { --r: -2deg;  --x: 0%;   --y: -6px; --i: 2; z-index: 2; }
+    @media (hover: hover) and (pointer: fine) {
+        .fan:hover .fan-card:nth-child(1) { --r: -17deg; --x: -58%; }
+        .fan:hover .fan-card:nth-child(2) { --r: 15deg;  --x: 58%; }
+        .fan:hover .fan-card:nth-child(3) { --y: -18px; }
+    }
+    .fan-line {
+        @apply block h-2.5 rounded-full bg-ink/10;
+    }
+
+    @keyframes fan-in {
+        from { opacity: 0; transform: translate(-50%, -30%) translateX(0) rotate(0deg) scale(.94); }
+        to   { opacity: 1; }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0s !important;
+        animation-delay: 0s !important;
+        transition-duration: 0s !important;
+    }
+}
