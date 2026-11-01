@@ -70,7 +70,7 @@
         @endif
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <div class="tabs" role="group" aria-label="Periode data">
                     @foreach ($periods as $value => $label)
                         <button type="button" class="tab" wire:click="$set('filterPeriod', '{{ $value }}')"
@@ -79,12 +79,12 @@
                 </div>
 
                 @if ($filterPeriod === 'custom')
-                    <div class="flex items-center gap-2">
-                        <label for="a-start" class="sr-only">Tanggal mulai</label>
-                        <input id="a-start" type="date" wire:model.live="startDate" class="select-dark min-w-0 flex-1 px-4 [color-scheme:dark]">
-                        <span class="text-moon-2" aria-hidden="true">sampai</span>
-                        <label for="a-end" class="sr-only">Tanggal akhir</label>
-                        <input id="a-end" type="date" wire:model.live="endDate" class="select-dark min-w-0 flex-1 px-4 [color-scheme:dark]">
+                    <div class="date-range w-full sm:w-auto sm:min-w-[340px]" role="group" aria-label="Rentang tanggal">
+                        <x-date-field model="startDate" label="Dari" max="endDate" />
+                        <span class="grid w-8 shrink-0 place-items-center text-moon-2" aria-hidden="true">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </span>
+                        <x-date-field model="endDate" label="Sampai" min="startDate" />
                     </div>
                 @endif
             </div>
@@ -322,16 +322,15 @@
                         <p class="mt-2 text-[15px] text-moon-2">Isi angka dari setiap platform, lalu simpan per konten.</p>
                     @endif
                 </div>
-                <div class="flex items-center gap-3">
-                    <label for="a-platform" class="text-[15px] font-semibold text-moon-2">Platform</label>
-                    <select id="a-platform" wire:model.live="filterPlatform" class="select-dark">
-                        <option value="All">Semua</option>
-                        <option value="Email">Email</option>
-                        @foreach ($socialPlatforms as $p)
-                            <option value="{{ $p }}">{{ $p }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                @php
+                    $platformChoices = ['All' => 'Semua platform', 'Email' => 'Email']
+                        + collect($socialPlatforms)->mapWithKeys(fn ($p) => [$p => $p])->all();
+                @endphp
+                <x-select-menu model="filterPlatform" label="Platform" class="w-full sm:w-60" :options="$platformChoices">
+                    <x-slot:icon>
+                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg>
+                    </x-slot:icon>
+                </x-select-menu>
             </div>
 
             <div wire:loading.class="opacity-60" wire:target="filterPlatform" class="flex flex-col gap-4 transition-opacity">

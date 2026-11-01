@@ -62,11 +62,12 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <label class="sr-only" for="urut-deadline">Urutkan misi</label>
-                <select id="urut-deadline" wire:model.live="sortDeadline" class="select-dark min-w-0 flex-1 lg:flex-none">
-                    <option value="asc">Deadline terdekat</option>
-                    <option value="desc">Deadline terjauh</option>
-                </select>
+                <x-select-menu model="sortDeadline" label="Urutkan" class="min-w-0 flex-1 lg:w-60 lg:flex-none"
+                               :options="['asc' => 'Deadline terdekat', 'desc' => 'Deadline terjauh']">
+                    <x-slot:icon>
+                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+                    </x-slot:icon>
+                </x-select-menu>
 
                 <div class="flex shrink-0 gap-1 rounded-full border border-mat-line bg-mat-2 p-1" role="group" aria-label="Tampilan">
                     <button type="button" class="icon-toggle" wire:click="$set('viewType', 'grid')"
