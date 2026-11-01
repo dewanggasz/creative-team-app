@@ -25,47 +25,91 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <div class="mb-8">
+        <h1 class="font-display text-[34px] font-extrabold leading-[1.02] tracking-display sm:text-[40px]" style="font-variation-settings: 'wdth' 88">
+            Selamat datang kembali
+        </h1>
+        <p class="mt-3 text-[15px] leading-relaxed text-ink-2">
+            Masuk untuk melihat misi dan koinmu.
+        </p>
+    </div>
 
-    <form wire:submit="login">
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="form.email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('form.email')" class="mt-2" />
+    <x-auth-session-status class="mb-6" :status="session('status')" />
+
+    <form wire:submit="login" class="flex flex-col gap-5" novalidate>
+        {{-- Email --}}
+        <div class="flex flex-col gap-2">
+            <x-input-label for="email" value="Email" />
+            <x-text-input
+                wire:model="form.email"
+                id="email"
+                type="email"
+                name="email"
+                placeholder="nama@perusahaan.com"
+                required
+                autofocus
+                autocomplete="username"
+                :aria-invalid="$errors->has('form.email') ? 'true' : 'false'"
+                aria-describedby="email-error"
+            />
+            <x-input-error id="email-error" :messages="$errors->get('form.email')" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input wire:model="form.password" id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('form.password')" class="mt-2" />
+        {{-- Kata sandi, dengan tombol lihat/sembunyikan --}}
+        <div class="flex flex-col gap-2" x-data="{ show: false }">
+            <x-input-label for="password" value="Kata sandi" />
+            <div class="relative">
+                <x-text-input
+                    wire:model="form.password"
+                    id="password"
+                    type="password"
+                    x-bind:type="show ? 'text' : 'password'"
+                    name="password"
+                    class="pr-14"
+                    required
+                    autocomplete="current-password"
+                    :aria-invalid="$errors->has('form.password') ? 'true' : 'false'"
+                    aria-describedby="password-error"
+                />
+                <button
+                    type="button"
+                    x-on:click="show = !show"
+                    x-bind:aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                    x-bind:aria-pressed="show.toString()"
+                    aria-label="Tampilkan kata sandi"
+                    class="absolute inset-y-0 right-1 my-auto grid h-10 w-12 place-items-center rounded-xl text-ink-2 transition hover:bg-ink/5 hover:text-ink"
+                >
+                    <svg x-show="!show" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg x-show="show" x-cloak class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0112 5c6.5 0 10 7 10 7a17.6 17.6 0 01-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+                </button>
+            </div>
+            <x-input-error id="password-error" :messages="$errors->get('form.password')" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember" class="inline-flex items-center">
-                <input wire:model="form.remember" id="remember" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+        {{-- Ingat saya + lupa kata sandi --}}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <label for="remember" class="inline-flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] font-semibold text-ink">
+                <input wire:model="form.remember" id="remember" type="checkbox" name="remember" class="field-checkbox">
+                Ingat saya
             </label>
-        </div>
 
-        <div class="flex items-center justify-end mt-4">
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}" wire:navigate>
-                    {{ __('Forgot your password?') }}
+                <a href="{{ route('password.request') }}" class="link-ink text-[15px]" wire:navigate>
+                    Lupa kata sandi?
                 </a>
             @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
         </div>
+
+        <button type="submit" class="btn btn-sky mt-2 w-full" wire:loading.attr="disabled" wire:target="login">
+            <span wire:loading.remove wire:target="login">Masuk</span>
+            <span wire:loading wire:target="login">Memeriksa...</span>
+        </button>
     </form>
+
+    @if (Route::has('register'))
+        <p class="mt-8 border-t border-ink/10 pt-6 text-center text-[15px] text-ink-2">
+            Belum punya akun?
+            <a href="{{ route('register') }}" class="link-ink" wire:navigate>Daftar di sini</a>
+        </p>
+    @endif
 </div>

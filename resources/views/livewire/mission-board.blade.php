@@ -1,324 +1,331 @@
-<div>
-    <div class="mb-8 flex justify-center relative z-10 mt-6 sm:mt-10">
-        <div class="bg-purple-600 border-4 border-purple-800 rounded-full px-6 sm:px-10 py-3 sm:py-4 shadow-[0_8px_0_#4c1d95] text-center relative overflow-hidden">
-            <div class="absolute top-0 left-0 w-full h-1/2 bg-white opacity-20 rounded-t-full pointer-events-none"></div>
-            <h1 class="text-white font-black text-xl sm:text-3xl uppercase tracking-widest whitespace-nowrap" style="text-shadow: 2px 2px 0px #4c1d95;">
-                Mission Board
-            </h1>
-        </div>
-    </div>
+@php
+    $me         = Auth::user();
+    $isSuper    = $me->hasRole('Super Admin');
+    $canCreate  = $isSuper || $me->can('Buat Misi');
+    $canApprove = $isSuper || $me->can('Approve Misi');
+    $canRevise  = $isSuper || $me->can('Minta Revisi');
+    $isList     = $viewType === 'list';
 
+    $filters = [
+        'all'         => ['Semua', null],
+        'Available'   => ['Tersedia', 'bg-status-avail'],
+        'In Progress' => ['Dikerjakan', 'bg-status-prog'],
+        'Submitted'   => ['Review', 'bg-status-review'],
+        'Completed'   => ['Selesai', 'bg-status-done'],
+    ];
+    $platformOptions = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Website', 'Email', 'Internal Design', 'Print Out'];
+
+    $fileLink = fn ($fileData) => is_array($fileData) ? ($fileData['url'] ?? '#') : $fileData;
+@endphp
+
+<div x-data="{ createOpen: false, deleteId: null, deleteTitle: '' }"
+     x-on:close-create.window="createOpen = false"
+     class="flex flex-col gap-10 sm:gap-12">
+
+    {{-- ── Judul ───────────────────────────────────────────────── --}}
+    <section class="pt-4 sm:pt-8">
+        <h1 class="display-page text-moon">Papan Misi</h1>
+        <p class="lede mt-5">Pilih kartu, selesaikan misinya, dan kumpulkan koin untuk membuka hadiah minggu ini.</p>
+    </section>
+
+    {{-- ── Pesan ───────────────────────────────────────────────── --}}
     @if (session()->has('message'))
-        <div class="max-w-4xl mx-auto mb-6 bg-green-400 border-4 border-green-600 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#166534] text-center transform animate-bounce z-20 relative px-4">
+        {{-- tutup modal "Buat Misi" kalau baru saja berhasil --}}
+        <div x-init="$dispatch('close-create')" class="flash self-start" role="status">
+            <span class="token" style="--s: 36px" aria-hidden="true">C</span>
             {{ session('message') }}
         </div>
     @endif
-    
     @if (session()->has('error'))
-        <div class="max-w-4xl mx-auto mb-6 bg-red-500 border-4 border-red-700 text-white font-black p-4 rounded-2xl shadow-[0_6px_0_#991b1b] text-center z-20 relative px-4">
+        <div class="flash self-start text-[#912018]" role="alert">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FEE4E2]">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+            </span>
             {{ session('error') }}
         </div>
     @endif
 
-    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 relative z-10 px-2 sm:px-0 mb-16">
-        
-        <div class="col-span-1">
-            @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Buat Misi'))
-                <div class="bg-blue-100 border-8 border-blue-400 rounded-3xl p-5 shadow-[0_10px_0_#1e40af] sticky top-4">
-                    <h2 class="text-blue-900 font-black uppercase text-xl mb-4 border-b-4 border-blue-300 pb-2">➕ Drop New Mission</h2>
-                    
-                    <form wire:submit="createMission" class="space-y-4">
-                        <div>
-                            <label class="block text-blue-800 font-bold text-sm uppercase mb-1">Judul Misi</label>
-                            <input type="text" wire:model="title" class="w-full bg-white border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-yellow-400 transition" placeholder="Contoh: Newsletter Gajian">
-                            @error('title') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-2">
-                            <div>
-                                <label class="block text-blue-800 font-bold text-[11px] uppercase mb-1">Target Platform (Bisa Pilih Banyak)</label>
-                                <div class="grid grid-cols-2 gap-2">
-                                    @php
-                                        $platformOptions = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Website', 'Email', 'Internal Design', 'Print Out'];
-                                    @endphp
-                                    @foreach($platformOptions as $plat)
-                                        <label class="flex items-center space-x-2 bg-white border-2 border-gray-300 p-2 rounded-xl cursor-pointer hover:bg-blue-50 transition shadow-sm">
-                                            <input type="checkbox" wire:model="platform" value="{{ $plat }}" class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 shrink-0">
-                                            <span class="text-[10px] sm:text-[11px] font-black text-gray-700 uppercase leading-tight">{{ $plat }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
-                                @error('platform') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-blue-800 font-bold text-[11px] uppercase mb-1">Hadiah Koin</label>
-                                <div class="relative">
-                                    <span class="absolute left-3 top-2 text-yellow-500 font-black">🪙</span>
-                                    <input type="number" wire:model="reward_coins" class="w-full bg-white border-4 border-gray-300 rounded-xl pl-8 pr-2 py-2 font-bold text-gray-700 focus:outline-none focus:border-yellow-400 transition text-sm">
-                                </div>
-                                @error('reward_coins') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-blue-800 font-bold text-sm uppercase mb-1">Deadline Tayang</label>
-                            <input type="date" wire:model="due_date" class="w-full bg-white border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-yellow-400 transition">
-                            @error('due_date') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-blue-800 font-bold text-sm uppercase mb-1">Upload File Mentahan</label>
-                            <div class="w-full bg-blue-50 border-4 border-dashed border-blue-300 rounded-xl px-4 py-3 text-center cursor-pointer hover:bg-blue-100 transition relative">
-                                <input type="file" multiple wire:model="rawFiles" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                                <span class="text-blue-600 font-bold text-sm" wire:loading.remove wire:target="rawFiles">
-                                    @if(count($rawFiles) > 0) {{ count($rawFiles) }} File Terpilih ✅ @else 📁 Klik/Seret File Kesini @endif
-                                </span>
-                                <span class="text-blue-600 font-bold text-sm animate-pulse" wire:loading wire:target="rawFiles">
-                                    Transit Server... ⏳
-                                </span>
-                            </div>
-                            @error('rawFiles') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                            @error('rawFiles.*') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-
-                        <button type="submit" class="w-full bg-yellow-400 border-b-4 border-yellow-600 text-yellow-900 px-6 py-3 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 transition flex justify-center items-center mt-2 hover:bg-yellow-300 cursor-pointer">
-                            <span wire:loading.remove wire:target="createMission">DROP MISSION</span>
-                            <span wire:loading wire:target="createMission">UPLOADING... 🚀</span>
-                        </button>
-                    </form>
-                </div>
-            @else
-                <div class="bg-gray-200 border-8 border-gray-400 rounded-3xl p-8 shadow-[0_10px_0_#9ca3af] text-center flex flex-col items-center justify-center h-full opacity-90">
-                    <div class="w-24 h-24 bg-gray-300 rounded-full border-4 border-gray-400 flex items-center justify-center mb-4 transform -rotate-12 shadow-inner">
-                        <span class="text-5xl">🎮</span>
-                    </div>
-                    <h2 class="text-gray-600 font-black uppercase text-2xl mb-2 text-shadow-sm">Player Zone</h2>
-                    <p class="text-gray-500 font-bold text-sm leading-relaxed">Ambil misi yang tersedia, laporkan hasil kerjamu, dan kumpulkan koin sebanyak-banyaknya!</p>
-                </div>
-            @endif
-        </div>
-
-        <div class="col-span-1 lg:col-span-2 flex flex-col h-full">
-            
-            <div class="bg-white border-4 border-gray-200 rounded-2xl p-4 shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                    <select wire:model.live="filterStatus" class="bg-gray-50 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-gray-700 focus:outline-none focus:border-blue-400 text-xs sm:text-sm uppercase cursor-pointer transition">
-                        <option value="all">Semua Misi</option>
-                        <option value="Available">🟢 Available</option>
-                        <option value="In Progress">⏳ In Progress</option>
-                        <option value="Submitted">📤 Submitted</option>
-                        <option value="Completed">✅ Completed</option>
-                    </select>
-
-                    <select wire:model.live="sortDeadline" class="bg-gray-50 border-2 border-gray-300 rounded-xl px-3 py-2 font-bold text-gray-700 focus:outline-none focus:border-blue-400 text-xs sm:text-sm uppercase cursor-pointer transition">
-                        <option value="asc">⚡ Deadline Tercepat</option>
-                        <option value="desc">🐢 Deadline Terlama</option>
-                    </select>
-                </div>
-
-                <div class="flex bg-gray-200 rounded-xl p-1 border-2 border-gray-300 shrink-0">
-                    <button wire:click="$set('viewType', 'list')" class="px-4 py-1.5 rounded-lg font-black text-sm uppercase transition {{ $viewType === 'list' ? 'bg-white text-blue-600 shadow-sm border border-gray-300' : 'text-gray-500 hover:text-gray-700' }}">List ☰</button>
-                    <button wire:click="$set('viewType', 'grid')" class="px-4 py-1.5 rounded-lg font-black text-sm uppercase transition {{ $viewType === 'grid' ? 'bg-white text-blue-600 shadow-sm border border-gray-300' : 'text-gray-500 hover:text-gray-700' }}">Grid ⊞</button>
-                </div>
+    <div class="flex flex-col gap-6">
+        {{-- ── Kontrol ─────────────────────────────────────────── --}}
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div class="tabs" role="group" aria-label="Filter status misi">
+                @foreach ($filters as $value => [$label, $dot])
+                    <button type="button" class="tab"
+                            wire:click="$set('filterStatus', '{{ $value }}')"
+                            aria-pressed="{{ $filterStatus === $value ? 'true' : 'false' }}">
+                        @if ($dot)
+                            <span class="tab-dot {{ $dot }}"></span>
+                        @endif
+                        {{ $label }}
+                    </button>
+                @endforeach
             </div>
 
-            <div class="{{ $viewType === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 content-start' : 'flex flex-col space-y-4' }} flex-1">
-                @forelse ($tasks as $task)
-                    @php
-                        $bgClass = 'bg-white border-gray-300'; 
-                        if($task->status === 'In Progress') $bgClass = 'bg-blue-50 border-blue-300';
-                        if($task->status === 'Submitted') $bgClass = 'bg-yellow-50 border-yellow-300';
-                        if($task->status === 'Completed') $bgClass = 'bg-green-50 border-green-300 opacity-70';
-                        $taskPlats = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
-                    @endphp
+            <div class="flex items-center gap-3">
+                <label class="sr-only" for="urut-deadline">Urutkan misi</label>
+                <select id="urut-deadline" wire:model.live="sortDeadline" class="select-dark min-w-0 flex-1 lg:flex-none">
+                    <option value="asc">Deadline terdekat</option>
+                    <option value="desc">Deadline terjauh</option>
+                </select>
 
-                    <div wire:key="task-{{ $task->id }}" class="{{ $bgClass }} relative border-b-[6px] rounded-2xl p-4 sm:p-5 flex {{ $viewType === 'grid' ? 'flex-col' : 'flex-col xl:flex-row' }} items-start xl:items-center justify-between gap-4 transition transform hover:-translate-y-1 hover:shadow-lg">
-                        
-                        <!-- TOMBOL HAPUS (Otomatis Bersihkan G-Drive) -->
-                        @if(Auth::user()->hasRole('Super Admin'))
-                            <button wire:click="deleteMission({{ $task->id }})" wire:confirm="Yakin ingin menghapus misi ini? File di Google Drive juga akan dimusnahkan secara permanen!" class="absolute -top-3 -right-3 w-8 h-8 bg-red-500 rounded-full border-2 border-white flex items-center justify-center text-white hover:bg-red-600 active:translate-y-1 transition shadow-md z-10 cursor-pointer" title="Hapus & Bersihkan File">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </button>
-                        @endif
+                <div class="flex shrink-0 gap-1 rounded-full border border-mat-line bg-mat-2 p-1" role="group" aria-label="Tampilan">
+                    <button type="button" class="icon-toggle" wire:click="$set('viewType', 'grid')"
+                            aria-pressed="{{ $isList ? 'false' : 'true' }}" aria-label="Tampilan kartu">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                    </button>
+                    <button type="button" class="icon-toggle" wire:click="$set('viewType', 'list')"
+                            aria-pressed="{{ $isList ? 'true' : 'false' }}" aria-label="Tampilan daftar">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+                    </button>
+                </div>
 
-                        <div class="flex items-start w-full">
-                            <div class="w-14 h-14 bg-gray-100 rounded-xl border-2 border-gray-300 flex items-center justify-center mr-3 sm:mr-4 shrink-0 shadow-inner mt-1">
-                                <span class="text-3xl">🎯</span>
-                            </div>
-                            
-                            <div class="flex-1 overflow-hidden w-full">
-                                <div class="flex items-center gap-2 mb-1 w-full">
-                                    <h3 class="font-black text-gray-800 uppercase text-base sm:text-lg leading-tight truncate">{{ $task->title }}</h3>
-                                    <span class="flex items-center bg-yellow-100 text-yellow-800 border-2 border-yellow-400 font-black text-[10px] px-2 py-0.5 rounded-full shadow-sm shrink-0">
-                                        🪙 {{ $task->reward_coins }}
-                                    </span>
-                                </div>
-                                
-                                <div class="flex items-center space-x-2 flex-wrap gap-y-1 w-full">
-                                    <span class="px-2 py-0.5 bg-gray-200 text-gray-700 font-bold text-[10px] sm:text-xs uppercase rounded-md border border-gray-300 shrink-0">
-                                        ⏳ {{ \Carbon\Carbon::parse($task->due_date)->format('d M') }}
-                                    </span>
-                                    
-                                    @foreach($taskPlats as $plat)
-                                        <span class="px-2 py-0.5 bg-purple-100 text-purple-800 font-black text-[10px] uppercase rounded-md border border-purple-300 shadow-sm shrink-0">
-                                            {{ $plat }}
-                                        </span>
-                                    @endforeach
-                                    
-                                    @if(is_array($task->file_path) && count($task->file_path) > 0)
-                                        @foreach($task->file_path as $index => $fileData)
-                                            @php
-                                                $link = is_array($fileData) ? ($fileData['url'] ?? '#') : $fileData;
-                                            @endphp
-                                            <a href="{{ $link }}" target="_blank" class="px-2 py-0.5 bg-blue-100 text-blue-800 font-bold text-[10px] sm:text-xs uppercase rounded-md border border-blue-300 shrink-0 hover:bg-blue-200 cursor-pointer transition shadow-sm flex items-center gap-1">
-                                                <span>📎</span> Mentahan {{ $index + 1 }}
-                                            </a>
-                                        @endforeach
-                                    @endif
+                @if ($canCreate)
+                    <button type="button" class="btn btn-gold shrink-0 max-sm:w-12 max-sm:px-0" x-on:click="createOpen = true" aria-label="Buat misi baru">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span class="max-sm:hidden">Buat Misi</span>
+                    </button>
+                @endif
+            </div>
+        </div>
 
-                                    @if($task->assignee_id)
-                                        <div class="flex items-center bg-white border border-gray-300 rounded-full pr-2 pl-1 py-0.5 shadow-sm shrink-0">
-                                            <img class="w-4 h-4 rounded-full mr-1" src="https://ui-avatars.com/api/?name={{ urlencode($task->assignee?->name ?? 'Mantan Player') }}&background=random" alt="Avatar">
-                                            <span class="text-[10px] font-bold text-gray-600 truncate max-w-[80px]">{{ $task->assignee?->name ?? 'Mantan Player' }}</span>
-                                        </div>
-                                    @endif
-                                </div>
+        {{-- ── Kartu misi ──────────────────────────────────────── --}}
+        <div wire:loading.class="opacity-60" wire:target="filterStatus,sortDeadline,viewType,gotoPage,nextPage,previousPage"
+             class="transition-opacity {{ $isList ? 'flex flex-col gap-4' : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3' }}">
 
-                                @if($task->status === 'In Progress' && $task->revision_notes)
-                                    <div class="mt-3 bg-red-100 border-l-4 border-red-500 p-2 sm:p-3 rounded-r-lg shadow-sm">
-                                        <div class="flex items-center mb-1">
-                                            <span class="text-red-500 mr-2 text-sm">⚠️</span>
-                                            <h4 class="text-red-700 font-black text-[10px] uppercase tracking-wider">Bos Minta Revisi:</h4>
-                                        </div>
-                                        <p class="text-red-600 font-bold text-xs italic">"{{ $task->revision_notes }}"</p>
-                                    </div>
-                                @endif
+            @forelse ($tasks as $task)
+                @php
+                    $statusKey = \App\Support\MissionStatus::key($task->status);
+                    $plats     = is_array($task->platform) ? $task->platform : (json_decode($task->platform, true) ?? []);
+                    $rawFiles_ = is_array($task->file_path) ? $task->file_path : [];
+                    $results   = is_array($task->submission_file_path) ? $task->submission_file_path : [];
+                    $assignee  = $task->assignee_id ? ($task->assignee?->name ?? 'Mantan player') : null;
+                    $isMine    = $me->id === $task->assignee_id;
+                @endphp
 
-                                @if($task->submission_notes && in_array($task->status, ['Submitted', 'Completed', 'In Progress']))
-                                    <div class="mt-2 bg-blue-50 border-l-4 border-blue-400 p-2 sm:p-3 rounded-r-lg shadow-sm">
-                                        <div class="flex items-center mb-1">
-                                            <span class="text-blue-500 mr-2 text-sm">💬</span>
-                                            <h4 class="text-blue-700 font-black text-[10px] uppercase tracking-wider">Catatan Staf:</h4>
-                                        </div>
-                                        <p class="text-blue-600 font-bold text-xs italic">"{{ $task->submission_notes }}"</p>
-                                    </div>
-                                @endif
-                            </div>
+                <article wire:key="task-{{ $task->id }}" data-tilt
+                         class="card-mission deal {{ $isList ? 'md:flex-row md:items-stretch' : '' }}"
+                         style="--i: {{ $loop->index }}">
+
+                    {{-- Gambar kartu: motif status + koin hadiah --}}
+                    <div class="art shrink-0 {{ $isList ? 'h-36 md:h-auto md:min-h-[176px] md:w-56' : 'h-40' }}" data-status="{{ $statusKey }}">
+                        <div class="absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
+                            <x-status-pill :status="$task->status" />
+                            <span class="token" style="--s: 52px" aria-label="Hadiah {{ $task->reward_coins }} koin">{{ $task->reward_coins }}</span>
                         </div>
-                        
-                        <div class="{{ $viewType === 'grid' ? 'w-full mt-auto pt-4 border-t-2 border-gray-200' : 'w-full xl:w-auto mt-4 xl:mt-0' }} text-center shrink-0 flex flex-col sm:flex-row xl:flex-col gap-2">
-                            
-                            <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-purple-100 border-2 border-purple-300 text-purple-700 px-5 py-2 rounded-xl font-black uppercase text-xs sm:text-sm hover:bg-purple-200 transition cursor-pointer flex items-center justify-center gap-2">
-                                <span>🔎</span> LIHAT DETAIL
+                        @if (count($plats))
+                            <span class="card-watermark" aria-hidden="true">{{ $plats[0] }}</span>
+                        @endif
+                    </div>
+
+                    {{-- Isi kartu --}}
+                    <div class="flex flex-1 flex-col gap-3 px-2 pb-2 {{ $isList ? 'md:py-2' : '' }}">
+                        <h2 class="font-display text-2xl font-bold leading-[1.1] tracking-title" style="font-variation-settings: 'wdth' 90">
+                            <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="text-ink no-underline hover:underline hover:decoration-2 hover:underline-offset-4">
+                                {{ $task->title }}
                             </a>
+                        </h2>
 
-                            @if($task->status === 'Available')
-                                <button wire:click="takeMission({{ $task->id }})" class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-blue-500 border-b-4 border-blue-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-blue-400 transition cursor-pointer">
-                                    AMBIL MISI 🎮
-                                </button>
-                            
-                            @elseif($task->status === 'In Progress')
-                                @if(Auth::id() === $task->assignee_id)
-                                    <button wire:click="openSubmitModal({{ $task->id }})" class="{{ $viewType === 'grid' ? 'flex-1' : 'w-full sm:flex-1' }} bg-orange-500 border-b-4 border-orange-700 text-white px-5 py-2 rounded-xl font-black uppercase text-sm active:translate-y-1 active:border-b-0 hover:bg-orange-400 transition cursor-pointer">
-                                        KUMPUL TUGAS 📤
-                                    </button>
-                                @else
-                                    <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-gray-200 text-gray-500 border-2 border-gray-300 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block">Dikerjakan Orang</span>
-                                @endif
-
-                            @elseif($task->status === 'Submitted')
-                                @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Approve Misi') || Auth::user()->can('Minta Revisi'))
-                                    <div class="{{ $viewType === 'grid' ? 'flex-1 flex gap-2' : 'w-full sm:flex-1 flex gap-2' }}">
-                                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Approve Misi'))
-                                        <button wire:click="approveMission({{ $task->id }})" class="flex-1 bg-green-500 border-b-4 border-green-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-green-400 transition cursor-pointer">
-                                            APPROVE ✅
-                                        </button>
-                                        @endif
-                                        
-                                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->can('Minta Revisi'))
-                                        <button wire:click="openRevisionModal({{ $task->id }})" class="flex-1 bg-red-500 border-b-4 border-red-700 text-white px-2 py-2 rounded-xl font-black uppercase text-[10px] sm:text-xs active:translate-y-1 active:border-b-0 hover:bg-red-400 transition cursor-pointer">
-                                            REVISI ⚠️
-                                        </button>
-                                        @endif
-                                    </div>
-                                    
-                                    @if(is_array($task->submission_file_path) && count($task->submission_file_path) > 0)
-                                        <div class="mt-2 flex flex-col gap-1 w-full">
-                                            @foreach($task->submission_file_path as $index => $fileData)
-                                                @php
-                                                    $link = is_array($fileData) ? ($fileData['url'] ?? '#') : $fileData;
-                                                @endphp
-                                                <a href="{{ $link }}" target="_blank" class="text-[10px] bg-purple-100 text-purple-700 px-2 py-1 rounded border border-purple-300 font-bold hover:bg-purple-200 transition flex items-center justify-center gap-1 cursor-pointer">
-                                                    <span>🚀</span> Hasil {{ $index + 1 }}
-                                                </a>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                @else
-                                    <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-yellow-200 text-yellow-700 border-2 border-yellow-400 px-4 py-2 rounded-xl font-black uppercase text-xs inline-block shadow-inner animate-pulse">Menunggu Review ⏳</span>
-                                @endif
-
-                            @elseif($task->status === 'Completed')
-                                <span class="{{ $viewType === 'grid' ? 'flex-1 text-center' : 'w-full sm:flex-1' }} bg-green-100 text-green-700 border-2 border-green-400 px-5 py-2 rounded-xl font-black uppercase text-sm inline-block shadow-inner">
-                                    MISI SELESAI 🎉
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-ink-2">
+                            <span class="inline-flex items-center gap-1.5">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+                                Tayang {{ \Carbon\Carbon::parse($task->due_date)->translatedFormat('j M') }}
+                            </span>
+                            @if (count($plats))
+                                <span class="inline-flex items-center gap-1.5">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></svg>
+                                    {{ implode(', ', $plats) }}
                                 </span>
                             @endif
                         </div>
+
+                        {{-- Catatan revisi dari atasan --}}
+                        @if ($task->status === 'In Progress' && $task->revision_notes)
+                            <div class="note note-revision">
+                                <svg class="mt-px h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4l-8 14a2 2 0 001.7 3h16a2 2 0 001.7-3l-8-14a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                                <span><b class="font-extrabold">Revisi:</b> {{ $task->revision_notes }}</span>
+                            </div>
+                        @endif
+
+                        {{-- Catatan dari staf --}}
+                        @if ($task->submission_notes && in_array($task->status, ['Submitted', 'Completed', 'In Progress']))
+                            <div class="note note-info">
+                                <svg class="mt-px h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
+                                <span><b class="font-extrabold">Catatan staf:</b> {{ $task->submission_notes }}</span>
+                            </div>
+                        @endif
+
+                        {{-- File mentahan & hasil karya --}}
+                        @if (count($rawFiles_) || ($task->status === 'Submitted' && ($canApprove || $canRevise) && count($results)))
+                            <div class="flex flex-wrap gap-2">
+                                @foreach ($rawFiles_ as $i => $fileData)
+                                    <a href="{{ $fileLink($fileData) }}" target="_blank" rel="noopener" class="chip-link">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg>
+                                        Bahan {{ $i + 1 }}
+                                    </a>
+                                @endforeach
+                                @if ($task->status === 'Submitted' && ($canApprove || $canRevise))
+                                    @foreach ($results as $i => $fileData)
+                                        <a href="{{ $fileLink($fileData) }}" target="_blank" rel="noopener" class="chip-link bg-status-review/20 hover:bg-status-review/30">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            Hasil {{ $i + 1 }}
+                                        </a>
+                                    @endforeach
+                                @endif
+                            </div>
+                        @endif
+
+                        {{-- Pemegang misi --}}
+                        <div class="flex items-center gap-2 text-sm font-semibold text-ink-2">
+                            @if ($assignee)
+                                <span class="grid h-[26px] w-[26px] place-items-center rounded-full bg-ink text-xs font-extrabold text-ivory">{{ mb_strtoupper(mb_substr($assignee, 0, 1)) }}</span>
+                                {{ $assignee }}{{ $isMine ? ' (kamu)' : '' }}
+                            @else
+                                Belum ada yang mengambil
+                            @endif
+                        </div>
+
+                        {{-- Aksi --}}
+                        <div class="mt-auto flex flex-wrap gap-2 pt-2">
+                            <a href="{{ route('mission.detail', $task->id) }}" wire:navigate class="btn btn-line">Detail</a>
+
+                            @if ($task->status === 'Available')
+                                <button type="button" class="btn btn-ink flex-1"
+                                        wire:click="takeMission({{ $task->id }})" wire:loading.attr="disabled" wire:target="takeMission({{ $task->id }})">
+                                    Ambil Misi
+                                </button>
+
+                            @elseif ($task->status === 'In Progress')
+                                @if ($isMine)
+                                    <button type="button" class="btn btn-prog flex-1" wire:click="openSubmitModal({{ $task->id }})">
+                                        Kumpulkan Hasil
+                                    </button>
+                                @else
+                                    <span class="btn btn-soft flex-1 cursor-default">Dikerjakan {{ $assignee }}</span>
+                                @endif
+
+                            @elseif ($task->status === 'Submitted')
+                                @if ($canApprove)
+                                    <button type="button" class="btn btn-done flex-1"
+                                            wire:click="approveMission({{ $task->id }})" wire:loading.attr="disabled" wire:target="approveMission({{ $task->id }})">
+                                        Setujui
+                                    </button>
+                                @endif
+                                @if ($canRevise)
+                                    <button type="button" class="btn btn-line" wire:click="openRevisionModal({{ $task->id }})">Revisi</button>
+                                @endif
+                                @if (! $canApprove && ! $canRevise)
+                                    <span class="btn btn-soft flex-1 cursor-default">Menunggu review</span>
+                                @endif
+
+                            @elseif ($task->status === 'Completed')
+                                <span class="btn btn-soft flex-1 cursor-default">Selesai, +{{ $task->reward_coins }} koin</span>
+                            @endif
+
+                            @if ($isSuper)
+                                <button type="button" class="btn btn-line btn-icon text-[#B42318]"
+                                        x-on:click="deleteId = {{ $task->id }}; deleteTitle = @js($task->title)"
+                                        aria-label="Hapus misi {{ $task->title }}">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 002 2h8a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>
+                                </button>
+                            @endif
+                        </div>
                     </div>
-                @empty
-                    <div class="col-span-full bg-white/50 border-4 border-dashed border-blue-300 rounded-3xl p-10 text-center backdrop-blur-sm">
-                        <span class="text-5xl mb-4 block">🏜️</span>
-                        <h3 class="text-xl font-black text-blue-900 uppercase">Belum Ada Misi</h3>
-                        <p class="text-blue-700 font-bold mt-2">Tidak ada tugas yang sesuai dengan kriteria filter.</p>
-                    </div>
-                @endforelse
-            </div>
-            
-            <div class="mt-6">
-                {{ $tasks->links(data: ['scrollTo' => false]) }}
-            </div>
+                </article>
+            @empty
+                <div class="col-span-full rounded-card border border-dashed border-moon/25 px-6 py-16 text-center">
+                    <p class="font-display text-[26px] font-bold tracking-title">Belum ada kartu di sini</p>
+                    <p class="mx-auto mt-2 max-w-[40ch] text-[15px] text-moon-2">Tidak ada misi yang cocok dengan filter ini. Coba pilih status lain.</p>
+                </div>
+            @endforelse
+        </div>
+
+        <div class="pt-2">
+            {{ $tasks->links('partials.pagination', ['scrollTo' => false]) }}
         </div>
     </div>
 
-    @if($showSubmitModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-blue-950/80 backdrop-blur-sm px-4">
-            <div class="bg-white border-8 border-orange-400 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-orange-100 rounded-full border-4 border-orange-300 flex items-center justify-center mx-auto mb-2 text-3xl shadow-inner">📤</div>
-                    <h2 class="text-orange-600 font-black uppercase text-2xl">Kumpul Hasil</h2>
-                    <p class="text-gray-500 font-bold text-xs mt-1">Upload karya terbaikmu, langsung mendarat di G-Drive Bos.</p>
-                </div>
-                
-                <form wire:submit="submitMission">
-                    @if(in_array('Email', $selectedTaskPlatforms))
-                        <div class="mb-4 bg-yellow-50 p-3 rounded-xl border-2 border-yellow-300">
-                            <label class="block text-yellow-900 font-black text-xs uppercase mb-2 flex items-center gap-1"><span>📧</span> Laporan: Jumlah Email Terkirim</label>
-                            <input type="number" wire:model="email_sent" class="w-full bg-white border-4 border-yellow-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-yellow-500 transition text-sm" placeholder="Contoh: 1500">
-                            @error('email_sent') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
+    {{-- ══════════════════════════════════════════════════════════
+         MODAL: Buat misi (dibuka di sisi browser, tanpa reload)
+         ══════════════════════════════════════════════════════════ --}}
+    @if ($canCreate)
+        <div x-cloak x-show="createOpen" x-transition.opacity class="modal-backdrop"
+             x-on:keydown.escape.window="createOpen = false" x-on:click.self="createOpen = false">
+            <div class="modal-panel max-w-xl" role="dialog" aria-modal="true" aria-labelledby="judul-buat-misi"
+                 x-show="createOpen" x-trap.noscroll="createOpen"
+                 x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-6" x-transition:enter-end="opacity-100 translate-y-0">
+                <form wire:submit="createMission" class="flex min-h-0 flex-col">
+                    <div class="modal-head">
+                        <div>
+                            <h2 id="judul-buat-misi" class="modal-title">Buat misi baru</h2>
+                            <p class="mt-1 text-[15px] text-ink-2">Kartu ini langsung muncul di Papan Misi untuk semua player.</p>
                         </div>
-                    @endif
-
-                    <div class="mb-4 bg-gray-100 p-3 rounded-xl border-2 border-dashed border-gray-300">
-                        <label class="block text-gray-700 font-bold text-xs uppercase mb-2">Upload Karya (Bisa Banyak File)</label>
-                        <input type="file" multiple wire:model="submissionFiles" class="w-full text-xs text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-black file:bg-orange-100 file:text-orange-700 hover:file:bg-orange-200 cursor-pointer">
-                        <span class="text-orange-500 font-bold text-xs mt-1 block animate-pulse" wire:loading wire:target="submissionFiles">Transit Server... ⏳</span>
-                        @error('submissionFiles') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
-                        @error('submissionFiles.*') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
+                        <button type="button" class="modal-close" x-on:click="createOpen = false" aria-label="Tutup">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
                     </div>
 
-                    <div class="mb-4">
-                        <label class="block text-gray-700 font-bold text-xs uppercase mb-2">Catatan (Opsional)</label>
-                        <textarea wire:model="submissionNotes" rows="2" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-orange-400 transition text-sm"></textarea>
+                    <div class="modal-body">
+                        <div class="flex flex-col gap-2">
+                            <label for="m-title" class="field-label">Judul misi</label>
+                            <input id="m-title" type="text" wire:model="title" class="field-input" placeholder="Contoh: Newsletter Gajian"
+                                   @error('title') aria-invalid="true" @enderror>
+                            <x-input-error :messages="$errors->get('title')" />
+                        </div>
+
+                        <fieldset class="flex flex-col gap-2">
+                            <legend class="field-label mb-2">Target platform <span class="font-semibold text-ink-2">(boleh lebih dari satu)</span></legend>
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                @foreach ($platformOptions as $plat)
+                                    <label class="check-tile">
+                                        <input type="checkbox" wire:model="platform" value="{{ $plat }}" class="field-checkbox">
+                                        <span class="leading-tight">{{ $plat }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <x-input-error :messages="$errors->get('platform')" />
+                        </fieldset>
+
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div class="flex flex-col gap-2">
+                                <label for="m-reward" class="field-label">Hadiah koin</label>
+                                <div class="relative">
+                                    <span class="token pointer-events-none absolute left-2 top-1/2 -translate-y-1/2" style="--s: 30px" aria-hidden="true">C</span>
+                                    <input id="m-reward" type="number" min="0" inputmode="numeric" wire:model="reward_coins" class="field-input pl-12"
+                                           @error('reward_coins') aria-invalid="true" @enderror>
+                                </div>
+                                <x-input-error :messages="$errors->get('reward_coins')" />
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label for="m-due" class="field-label">Deadline tayang</label>
+                                <input id="m-due" type="date" wire:model="due_date" class="field-input"
+                                       @error('due_date') aria-invalid="true" @enderror>
+                                <x-input-error :messages="$errors->get('due_date')" />
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <span class="field-label">File mentahan</span>
+                            <label class="relative flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-ink/20 bg-white px-4 py-4 text-center transition hover:border-sky-deep hover:bg-sky-soft/30">
+                                <input type="file" multiple wire:model="rawFiles" class="sr-only">
+                                <span class="text-[15px] font-bold text-ink" wire:loading.remove wire:target="rawFiles">
+                                    @if (count($rawFiles) > 0)
+                                        {{ count($rawFiles) }} file siap diunggah
+                                    @else
+                                        Klik untuk memilih file
+                                    @endif
+                                </span>
+                                <span class="text-[15px] font-bold text-ink" wire:loading wire:target="rawFiles">Mengunggah ke server...</span>
+                                <span class="text-[13px] text-ink-2">Boleh lebih dari satu file</span>
+                            </label>
+                            <x-input-error :messages="array_merge($errors->get('rawFiles'), $errors->get('rawFiles.*') ? \Illuminate\Support\Arr::flatten($errors->get('rawFiles.*')) : [])" />
+                        </div>
                     </div>
-                    
-                    <div class="flex space-x-3 mt-6">
-                        <button type="button" wire:click="closeSubmitModal" class="w-1/3 bg-gray-400 border-b-4 border-gray-600 text-white px-4 py-3 rounded-xl font-black uppercase hover:bg-gray-500 transition cursor-pointer">BATAL</button>
-                        <button type="submit" class="w-2/3 bg-orange-500 border-b-4 border-orange-700 text-white px-4 py-3 rounded-xl font-black uppercase hover:bg-orange-400 transition flex justify-center items-center cursor-pointer">
-                            <span wire:loading.remove wire:target="submitMission">SUBMIT 🚀</span>
-                            <span wire:loading wire:target="submitMission">UPLOADING... ⏳</span>
+
+                    <div class="modal-foot">
+                        <button type="button" class="btn btn-soft" x-on:click="createOpen = false">Batal</button>
+                        <button type="submit" class="btn btn-gold" wire:loading.attr="disabled" wire:target="createMission,rawFiles">
+                            <span wire:loading.remove wire:target="createMission">Terbitkan misi</span>
+                            <span wire:loading wire:target="createMission">Menerbitkan...</span>
                         </button>
                     </div>
                 </form>
@@ -326,27 +333,127 @@
         </div>
     @endif
 
-    @if($showRevisionModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-red-950/80 backdrop-blur-sm px-4">
-            <div class="bg-white border-8 border-red-500 rounded-3xl p-6 w-full max-w-md shadow-[0_15px_30px_rgba(0,0,0,0.5)] transform scale-100 transition-all">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-red-100 rounded-full border-4 border-red-300 flex items-center justify-center mx-auto mb-2 text-3xl shadow-inner">⚠️</div>
-                    <h2 class="text-red-600 font-black uppercase text-2xl">Minta Revisi</h2>
-                </div>
-                <form wire:submit="requestRevision">
-                    <div class="mb-4">
-                        <label class="block text-gray-700 font-bold text-sm uppercase mb-2">Catatan Untuk Staf</label>
-                        <textarea wire:model="revisionNotes" rows="3" class="w-full bg-gray-50 border-4 border-gray-300 rounded-xl px-4 py-3 font-bold text-gray-700 focus:outline-none focus:border-red-400 transition"></textarea>
-                        @error('revisionNotes') <span class="text-red-500 font-bold text-xs mt-1 block">{{ $message }}</span> @enderror
+    {{-- ══════════════════════════════════════════════════════════
+         MODAL: Kumpulkan hasil
+         ══════════════════════════════════════════════════════════ --}}
+    @if ($showSubmitModal)
+        <div class="modal-backdrop" x-data x-on:keydown.escape.window="$wire.closeSubmitModal()" x-on:click.self="$wire.closeSubmitModal()">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="judul-kumpul" x-trap.noscroll="true">
+                <form wire:submit="submitMission" class="flex min-h-0 flex-col">
+                    <div class="modal-head">
+                        <div>
+                            <h2 id="judul-kumpul" class="modal-title">Kumpulkan hasil</h2>
+                            <p class="mt-1 text-[15px] text-ink-2">File akan langsung terkirim ke Google Drive untuk direview.</p>
+                        </div>
+                        <button type="button" class="modal-close" wire:click="closeSubmitModal" aria-label="Tutup">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
                     </div>
-                    <div class="flex space-x-3 mt-6">
-                        <button type="button" wire:click="closeRevisionModal" class="w-1/3 bg-gray-400 border-b-4 border-gray-600 text-white px-4 py-3 rounded-xl font-black uppercase hover:bg-gray-500 transition cursor-pointer">BATAL</button>
-                        <button type="submit" class="w-2/3 bg-red-500 border-b-4 border-red-700 text-white px-4 py-3 rounded-xl font-black uppercase hover:bg-red-400 transition flex justify-center items-center cursor-pointer">
-                            <span wire:loading.remove wire:target="requestRevision">KEMBALIKAN 🔙</span>
-                            <span wire:loading wire:target="requestRevision">PROSES... ⏳</span>
+
+                    <div class="modal-body">
+                        @if (in_array('Email', $selectedTaskPlatforms))
+                            <div class="flex flex-col gap-2 rounded-2xl bg-gold/15 p-4">
+                                <label for="s-email" class="field-label">Jumlah email terkirim</label>
+                                <input id="s-email" type="number" min="0" inputmode="numeric" wire:model="email_sent" class="field-input" placeholder="Contoh: 1500"
+                                       @error('email_sent') aria-invalid="true" @enderror>
+                                <x-input-error :messages="$errors->get('email_sent')" />
+                            </div>
+                        @endif
+
+                        <div class="flex flex-col gap-2">
+                            <span class="field-label">File hasil karya</span>
+                            <label class="relative flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-ink/20 bg-white px-4 py-4 text-center transition hover:border-sky-deep hover:bg-sky-soft/30">
+                                <input type="file" multiple wire:model="submissionFiles" class="sr-only">
+                                <span class="text-[15px] font-bold text-ink" wire:loading.remove wire:target="submissionFiles">
+                                    @if (! empty($submissionFiles))
+                                        {{ count($submissionFiles) }} file siap dikirim
+                                    @else
+                                        Klik untuk memilih file
+                                    @endif
+                                </span>
+                                <span class="text-[15px] font-bold text-ink" wire:loading wire:target="submissionFiles">Mengunggah ke server...</span>
+                                <span class="text-[13px] text-ink-2">Boleh lebih dari satu file</span>
+                            </label>
+                            <x-input-error :messages="array_merge($errors->get('submissionFiles'), $errors->get('submissionFiles.*') ? \Illuminate\Support\Arr::flatten($errors->get('submissionFiles.*')) : [])" />
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                            <label for="s-notes" class="field-label">Catatan <span class="font-semibold text-ink-2">(opsional)</span></label>
+                            <textarea id="s-notes" wire:model="submissionNotes" rows="3" class="field-input" placeholder="Hal yang perlu diketahui reviewer"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="modal-foot">
+                        <button type="button" class="btn btn-soft" wire:click="closeSubmitModal">Batal</button>
+                        <button type="submit" class="btn btn-prog" wire:loading.attr="disabled" wire:target="submitMission,submissionFiles">
+                            <span wire:loading.remove wire:target="submitMission">Kirim untuk review</span>
+                            <span wire:loading wire:target="submitMission">Mengirim...</span>
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+    @endif
+
+    {{-- ══════════════════════════════════════════════════════════
+         MODAL: Minta revisi
+         ══════════════════════════════════════════════════════════ --}}
+    @if ($showRevisionModal)
+        <div class="modal-backdrop" x-data x-on:keydown.escape.window="$wire.closeRevisionModal()" x-on:click.self="$wire.closeRevisionModal()">
+            <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="judul-revisi" x-trap.noscroll="true">
+                <form wire:submit="requestRevision" class="flex min-h-0 flex-col">
+                    <div class="modal-head">
+                        <div>
+                            <h2 id="judul-revisi" class="modal-title">Minta revisi</h2>
+                            <p class="mt-1 text-[15px] text-ink-2">Misi kembali ke status Dikerjakan, dan catatanmu tampil di kartunya.</p>
+                        </div>
+                        <button type="button" class="modal-close" wire:click="closeRevisionModal" aria-label="Tutup">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="flex flex-col gap-2">
+                            <label for="r-notes" class="field-label">Catatan untuk staf</label>
+                            <textarea id="r-notes" wire:model="revisionNotes" rows="4" class="field-input" placeholder="Jelaskan bagian yang perlu diperbaiki"
+                                      @error('revisionNotes') aria-invalid="true" @enderror></textarea>
+                            <x-input-error :messages="$errors->get('revisionNotes')" />
+                        </div>
+                    </div>
+
+                    <div class="modal-foot">
+                        <button type="button" class="btn btn-soft" wire:click="closeRevisionModal">Batal</button>
+                        <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="requestRevision">
+                            <span wire:loading.remove wire:target="requestRevision">Kembalikan ke staf</span>
+                            <span wire:loading wire:target="requestRevision">Memproses...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    {{-- ══════════════════════════════════════════════════════════
+         MODAL: Konfirmasi hapus (pengganti dialog bawaan browser)
+         ══════════════════════════════════════════════════════════ --}}
+    @if ($isSuper)
+        <div x-cloak x-show="deleteId !== null" x-transition.opacity class="modal-backdrop"
+             x-on:keydown.escape.window="deleteId = null" x-on:click.self="deleteId = null">
+            <div class="modal-panel max-w-md" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus" aria-describedby="isi-hapus"
+                 x-trap.noscroll="deleteId !== null">
+                <div class="modal-head">
+                    <h2 id="judul-hapus" class="modal-title">Hapus misi ini?</h2>
+                </div>
+                <div class="modal-body pb-6">
+                    <p id="isi-hapus" class="text-[15px] leading-relaxed text-ink-2">
+                        Misi <b class="font-bold text-ink" x-text="'“' + deleteTitle + '”'"></b> akan dihapus permanen,
+                        termasuk semua filenya di Google Drive. Tindakan ini tidak bisa dibatalkan.
+                    </p>
+                </div>
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-soft" x-on:click="deleteId = null">Batal</button>
+                    <button type="button" class="btn btn-danger" x-on:click="$wire.deleteMission(deleteId); deleteId = null">Ya, hapus misi</button>
+                </div>
             </div>
         </div>
     @endif

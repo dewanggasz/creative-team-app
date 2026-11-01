@@ -1,179 +1,165 @@
+@php
+    $user = Auth::user();
+    $roleName = $user->roles->pluck('name')->first() ?? 'Player';
+    $initials = collect(explode(' ', trim($user->name)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+
+    $canAnalytics = $user->hasRole('Super Admin') || $user->can('Lihat Analytics');
+    $canCrew = $user->hasRole('Super Admin') || $user->can('Kelola Crew');
+
+    // Menu dock. 'active' boleh berisi beberapa nama route.
+    $navItems = [
+        ['route' => 'dashboard', 'active' => ['dashboard'], 'label' => 'Beranda',
+         'icon' => '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'],
+        ['route' => 'missions', 'active' => ['missions', 'mission.detail'], 'label' => 'Misi',
+         'icon' => '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6"/>'],
+        ['route' => 'calendar', 'active' => ['calendar'], 'label' => 'Kalender',
+         'icon' => '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>'],
+    ];
+    if ($canAnalytics) {
+        $navItems[] = ['route' => 'analytics', 'active' => ['analytics'], 'label' => 'Analitik',
+            'icon' => '<path d="M5 20V11M12 20V4M19 20v-7"/>'];
+    }
+    if ($canCrew) {
+        $navItems[] = ['route' => 'crew', 'active' => ['crew'], 'label' => 'Crew',
+            'icon' => '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"/>'];
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#0E2240">
+    <title>{{ isset($title) ? $title . ' · ' : '' }}{{ config('app.name', 'Creativly') }}</title>
 
-    <title>{{ config('app.name', 'Creative Hub') }} - Player HQ</title>
-
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=nunito:400,700,800,900&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles 
-
-    <style>
-        body { font-family: 'Nunito', sans-serif; }
-        [x-cloak] { display: none !important; }
-        
-        .bg-blueprint {
-            background-color: #3b82f6;
-            background-image: 
-                linear-gradient(rgba(255,255,255,0.2) 2px, transparent 2px),
-                linear-gradient(90deg, rgba(255,255,255,0.2) 2px, transparent 2px);
-            background-size: 40px 40px;
-        }
-        
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background-color: #93c5fd; border-radius: 20px; border: 2px solid #eff6ff; }
-    </style>
+    @livewireStyles
 </head>
-<body class="antialiased bg-blueprint text-gray-900">
-    
-    <div class="flex h-screen overflow-hidden" x-data="{ sidebarOpen: false }">
+<body>
+<a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-ivory focus:px-4 focus:py-3 focus:font-bold focus:text-ink">
+    Langsung ke konten
+</a>
 
-        <div x-cloak x-show="sidebarOpen" 
-             x-transition:enter="transition-opacity ease-linear duration-300"
-             x-transition:enter-start="opacity-0"
-             x-transition:enter-end="opacity-100"
-             x-transition:leave="transition-opacity ease-linear duration-300"
-             x-transition:leave-start="opacity-100"
-             x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-40 bg-blue-950/80 backdrop-blur-sm lg:hidden" 
-             @click.prevent.stop="sidebarOpen = false"></div>
+<div class="hq-bg flex min-h-dvh flex-col overflow-x-clip">
 
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" 
-               class="fixed inset-y-0 left-0 z-50 w-72 bg-white flex flex-col shadow-[10px_0_20px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] lg:translate-x-0 lg:static lg:inset-0 rounded-r-[2rem] lg:rounded-none border-r-8 lg:border-r-0 border-blue-900 overflow-hidden my-0 lg:my-0 h-full">
-            
-            <div class="flex items-center justify-between p-4 bg-gray-50 border-b-4 border-gray-200 shrink-0">
-                <div class="bg-yellow-400 border-b-4 border-yellow-600 rounded-2xl px-4 py-2 transform -rotate-2 shadow-sm">
-                    <span class="text-lg sm:text-xl font-black text-white uppercase tracking-wider text-shadow-sm">HUB HQ</span>
-                </div>
+    {{-- ── HUD ──────────────────────────────────────────────────── --}}
+    <header class="container-hq relative z-30 flex items-center justify-between gap-4 pt-5 sm:pt-8">
+        <a href="{{ route('dashboard') }}" class="wordmark">
+            <span class="wordmark-mark" aria-hidden="true"></span>
+            <span class="hidden min-[380px]:inline">Creativly</span>
+        </a>
 
-                <button @click.prevent.stop="sidebarOpen = false" type="button" class="relative z-[60] lg:hidden w-10 h-10 bg-red-500 rounded-full border-4 border-white shadow-[0_4px_0_#991b1b] flex items-center justify-center cursor-pointer active:translate-y-1 active:shadow-none transition-all flex-shrink-0">
-                    <svg class="w-6 h-6 text-white shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
+        <div class="flex items-center gap-2 sm:gap-3">
+            {{-- Dompet koin: bertambah otomatis lewat event "koin-nambah" --}}
+            <div
+                class="wallet"
+                x-data="{
+                    koin: {{ (int) $user->coins }},
+                    bump: false,
+                    tambah(jumlah) {
+                        this.koin += Number(jumlah) || 0;
+                        this.bump = true;
+                        setTimeout(() => this.bump = false, 450);
+                    }
+                }"
+                x-on:koin-nambah.window="tambah($event.detail.jumlah)"
+            >
+                <span class="token" style="--s: 34px" aria-hidden="true">C</span>
+                <span class="wallet-amount" :class="{ 'is-bumping': bump }" x-text="koin.toLocaleString('id-ID')">{{ number_format($user->coins, 0, ',', '.') }}</span>
+                <span class="hidden text-[13px] font-semibold text-moon-2 sm:inline">koin</span>
+                <span class="sr-only" aria-live="polite" x-text="koin + ' koin'"></span>
             </div>
 
-            <nav class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
-                <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="{{ request()->routeIs('dashboard') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-                    </div>
-                    <span class="font-black uppercase tracking-wide">Dashboard</span>
-                </a>
-
-                <a href="{{ route('missions') }}" class="{{ request()->routeIs('missions') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="{{ request()->routeIs('missions') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
-                    </div>
-                    <span class="font-black uppercase tracking-wide flex-1">Mission Board</span>
-                </a>
-
-                @if(auth()->user()->hasRole('Super Admin') || auth()->user()->can('Lihat Analytics'))
-                <a href="{{ route('analytics') }}" class="{{ request()->routeIs('analytics') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="{{ request()->routeIs('analytics') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
-                    </div>
-                    <span class="font-black uppercase tracking-wide flex-1">Analytics</span>
-                </a>
-                @endif
-                
-                <!-- Menu Crew Management (Hanya Muncul Untuk Super Admin ATAU yang diberi akses) -->
-                @if(auth()->user()->hasRole('Super Admin') || auth()->user()->can('Kelola Crew'))
-                <a href="{{ route('crew') }}" class="{{ request()->routeIs('crew') ? 'bg-purple-500 border-purple-700 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="{{ request()->routeIs('crew') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                    </div>
-                    <span class="font-black uppercase tracking-wide flex-1">Crew HQ</span>
-                </a>
-                @endif
-
-                <a href="{{ route('calendar') }}" class="{{ request()->routeIs('calendar') ? 'bg-green-400 border-green-600 text-white' : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200' }} flex items-center px-4 py-3 border-b-4 rounded-2xl transform transition active:translate-y-1 active:border-b-0 shadow-sm">
-                    <div class="{{ request()->routeIs('calendar') ? 'bg-white/30' : 'bg-gray-300' }} rounded-lg p-1 mr-3 shrink-0">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    </div>
-                    <span class="font-black uppercase tracking-wide flex-1">Calendar</span>
-                </a>
-            </nav>
-
-            <div class="p-4 bg-gray-100 border-t-4 border-gray-200 shrink-0 lg:hidden relative z-50">
-                <button @click.prevent.stop="sidebarOpen = false" type="button" class="w-full py-3 bg-gray-400 border-b-4 border-gray-500 text-white rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
-                    Tutup Menu
+            {{-- Menu akun --}}
+            <div
+                class="relative"
+                x-data="{ open: false }"
+                x-on:keydown.escape.window="open = false"
+                x-on:click.outside="open = false"
+            >
+                <button
+                    type="button"
+                    class="avatar-btn"
+                    x-on:click="open = !open"
+                    :aria-expanded="open.toString()"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                    aria-label="Menu akun {{ $user->name }}"
+                >
+                    {{ $initials ?: 'P' }}
                 </button>
+
+                <div
+                    x-cloak
+                    x-show="open"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="opacity-100 scale-100"
+                    x-transition:leave-end="opacity-0 scale-95"
+                    class="menu-panel"
+                >
+                    <div class="flex items-center gap-3 border-b border-ink/10 px-3 pb-3 pt-2">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink font-display font-bold text-ivory">{{ $initials ?: 'P' }}</span>
+                        <div class="min-w-0">
+                            <p class="truncate font-bold text-ink">{{ $user->name }}</p>
+                            <p class="truncate text-[13px] font-semibold text-ink-2">{{ $roleName }}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1 pt-2">
+                        <a href="{{ route('profile') }}" class="menu-item">
+                            <svg class="h-5 w-5 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+                            Pengaturan akun
+                        </a>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="menu-item text-[#B42318]">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>
+                                Keluar
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
-        </aside>
-
-        <div class="flex flex-col flex-1 w-full overflow-hidden">
-            
-            <header class="relative z-30 flex items-center justify-between px-4 sm:px-6 py-4 bg-transparent shrink-0">
-                <div class="flex items-center">
-                    <button @click.prevent.stop="sidebarOpen = true" type="button" class="p-2 text-white bg-blue-500 border-4 border-white rounded-xl shadow-[0_4px_0_#1d4ed8] lg:hidden active:translate-y-1 active:shadow-none transition shrink-0 cursor-pointer">
-                        <svg class="w-7 h-7 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                    </button>
-                </div>
-
-                <div class="flex items-center space-x-2 sm:space-x-4">
-                    <div class="flex items-center bg-blue-900 border-2 border-blue-400 rounded-full px-2 sm:px-3 py-1 shadow-inner">
-                        <div class="w-5 h-5 sm:w-6 sm:h-6 bg-yellow-400 rounded-full border-2 border-yellow-600 flex items-center justify-center mr-1 sm:mr-2 shrink-0">
-                            <span class="text-[10px] sm:text-xs font-black text-yellow-800">C</span>
-                        </div>
-                        <span x-data="{ koin: {{ Auth::user()->coins }} }" 
-                              @koin-nambah.window="koin += $event.detail.jumlah" 
-                              x-text="koin" 
-                              class="text-white font-black text-xs sm:text-base transition-all duration-300">
-                        </span>
-                    </div>
-
-                    <div x-data="{ dropdownOpen: false }" class="relative z-50">
-                        <button @click.prevent.stop="dropdownOpen = !dropdownOpen" class="flex items-center bg-white border-b-4 border-gray-300 rounded-full p-1 sm:pr-4 focus:outline-none transform transition active:translate-y-1 active:border-b-0 shadow-sm shrink-0 cursor-pointer">
-                            <img class="object-cover w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-blue-200" src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=3b82f6&color=fff&font-weight=bold" alt="Avatar">
-                            <span class="ml-2 text-sm font-black text-gray-700 hidden sm:block uppercase truncate max-w-[150px]">{{ Auth::user()->name }}</span>
-                        </button>
-
-                        <div x-cloak x-show="dropdownOpen" @click.away="dropdownOpen = false" 
-                             x-transition:enter="transition ease-[cubic-bezier(0.34,1.56,0.64,1)] duration-300"
-                             x-transition:enter-start="opacity-0 scale-90 -translate-y-4"
-                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave="transition ease-in duration-150"
-                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                             x-transition:leave-end="opacity-0 scale-95 -translate-y-2"
-                             class="absolute right-0 w-56 mt-3 bg-white border-4 border-gray-200 rounded-2xl shadow-[0_10px_25px_rgba(0,0,0,0.3)] origin-top-right overflow-hidden">
-                            <div class="px-4 py-3 bg-gray-50 border-b-4 border-gray-200 text-center">
-                                <p class="font-black text-gray-800 uppercase truncate">{{ Auth::user()->name }}</p>
-                                <span class="inline-block mt-1 px-3 py-1 text-[10px] font-black text-white bg-purple-500 rounded-full border-b-2 border-purple-700 uppercase tracking-wider">{{ Auth::user()->roles->pluck('name')->first() ?? 'PLAYER' }}</span>
-                            </div>
-                            
-                            <div class="px-3 py-2 bg-white">
-                                <a href="{{ route('profile') }}" class="block w-full px-4 py-2 text-sm font-black text-teal-800 uppercase tracking-widest bg-teal-100 hover:bg-teal-200 border-b-4 border-teal-300 rounded-xl active:translate-y-1 active:border-b-0 transition text-center cursor-pointer">
-                                    ⚙️ Player Settings
-                                </a>
-                            </div>
-
-                            <form method="POST" action="{{ route('logout') }}" class="px-3 pb-3 bg-white">
-                                @csrf
-                                <button type="submit" class="w-full px-4 py-2 text-sm font-black text-white uppercase tracking-widest bg-red-500 border-b-4 border-red-700 rounded-xl active:translate-y-1 active:border-b-0 transition flex justify-center items-center cursor-pointer">
-                                    Sign Out
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            <main class="flex-1 overflow-x-hidden overflow-y-auto scroll-smooth relative z-10 w-full">
-                <div class="container px-4 sm:px-6 md:px-8 pt-6 pb-32 sm:pt-10 sm:pb-40 mx-auto max-w-5xl flex flex-col items-center justify-start">
-                    <div class="w-full">
-                        {{ $slot }}
-                    </div>
-                </div>
-            </main>
-            
         </div>
-    </div>
+    </header>
 
-    @livewireScripts
+    {{-- ── Konten halaman ───────────────────────────────────────── --}}
+    <main id="konten" class="container-hq flex-1 pb-36 pt-8 sm:pb-40 sm:pt-12">
+        {{ $slot }}
+    </main>
+
+    {{-- ── Dock navigasi ──────────────────────────────────────────
+         Sengaja berada DI DALAM .hq-bg (satu stacking context dengan
+         konten), supaya jendela pop-up (z-70) bisa tampil di atasnya. --}}
+    <nav class="dock" aria-label="Menu utama">
+        @foreach ($navItems as $item)
+            @php $isActive = request()->routeIs(...$item['active']); @endphp
+            <a
+                href="{{ route($item['route']) }}"
+                class="dock-link"
+                @if ($isActive) aria-current="page" @endif
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $item['icon'] !!}</svg>
+                {{ $item['label'] }}
+            </a>
+        @endforeach
+    </nav>
+</div>
+
+
+@livewireScripts
 </body>
 </html>

@@ -28,6 +28,19 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Isi grid boleh menyusut lebih kecil dari kontennya.
+       Tanpa ini, grafik (canvas) dan teks panjang bisa mendorong
+       kolom keluar layar di HP. :where() membuat aturan ini
+       berbobot nol, jadi class utilitas tetap bisa menimpanya. */
+    :where(.grid) > * {
+        min-width: 0;
+    }
+
+    /* Grafik Chart.js selalu mengikuti lebar wadahnya */
+    canvas {
+        max-width: 100%;
+    }
 }
 
 /* =========================================================================
@@ -186,6 +199,317 @@
         box-shadow: 0 0 0 2px rgba(14, 34, 64, .15);
     }
 
+    /* ── HUD (bar atas di dalam aplikasi) ──────────────────────────────── */
+    .wallet {
+        @apply flex h-11 items-center gap-2 rounded-full border border-mat-line bg-mat-2 pl-1 pr-4 sm:h-12;
+    }
+    .wallet-amount {
+        @apply font-display text-[17px] font-bold tabular-nums text-moon sm:text-xl;
+        transition: transform .3s theme('transitionTimingFunction.out'), color .3s;
+    }
+    .wallet-amount.is-bumping { transform: scale(1.18); color: theme('colors.gold.DEFAULT'); }
+    .avatar-btn {
+        @apply grid h-11 w-11 shrink-0 place-items-center rounded-full border border-mat-line bg-mat-2 font-display text-base font-bold text-moon transition sm:h-12 sm:w-12;
+    }
+    .avatar-btn:hover, .avatar-btn[aria-expanded="true"] { @apply border-sky/50; }
+    .menu-panel {
+        @apply absolute right-0 top-full z-50 mt-3 w-64 origin-top-right rounded-3xl bg-ivory p-2 text-ink shadow-float;
+    }
+    .menu-item {
+        @apply flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold text-ink no-underline transition;
+    }
+    .menu-item:hover { @apply bg-ink/5; }
+
+    /* ── Dock navigasi: sama di desktop & HP ───────────────────────────── */
+    .dock {
+        @apply fixed bottom-3 left-3 right-3 z-40 flex gap-1 rounded-3xl border border-mat-line p-1.5 shadow-float sm:bottom-6 sm:left-1/2 sm:right-auto sm:-translate-x-1/2;
+        background: rgba(21, 48, 79, .86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        padding-bottom: max(6px, env(safe-area-inset-bottom));
+    }
+    .dock-link {
+        @apply flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] px-1 text-[11px] font-bold text-moon-2 no-underline sm:min-w-[84px] sm:flex-none sm:px-3 sm:text-xs;
+        transition: background-color .2s, color .2s;
+    }
+    .dock-link:hover { @apply bg-moon/5 text-moon; }
+    .dock-link[aria-current="page"] { @apply bg-sky-soft text-ink; }
+    .dock-link svg { @apply h-[22px] w-[22px]; }
+
+    /* ── Form (selalu berada di atas kartu terang) ─────────────────────── */
+    .field-label {
+        @apply block text-sm font-bold text-ink;
+    }
+    .field-input {
+        @apply block h-12 w-full rounded-2xl border-2 border-ink/15 bg-white px-4 text-base font-medium text-ink placeholder:text-ink-2/60;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .field-input:hover { @apply border-ink/30; }
+    .field-input:focus {
+        @apply border-sky-deep outline-none;
+        box-shadow: 0 0 0 4px rgba(124, 196, 255, .35);
+    }
+    .field-input[aria-invalid="true"] { @apply border-[#D92D20]; }
+    .field-input:disabled { @apply cursor-not-allowed bg-ink/5 text-ink-2; }
+    textarea.field-input { @apply h-auto min-h-[120px] py-3 leading-relaxed; }
+    .field-error {
+        @apply flex flex-col gap-1 text-sm font-semibold text-[#B42318];
+    }
+    .field-checkbox {
+        @apply h-5 w-5 cursor-pointer rounded-md border-2 border-ink/25 text-sky-deep;
+    }
+    .field-checkbox:focus { box-shadow: 0 0 0 4px rgba(124, 196, 255, .35); }
+    .link-ink {
+        @apply font-bold text-ink underline decoration-ink/25 decoration-2 underline-offset-4;
+    }
+    .link-ink:hover { @apply decoration-sky-deep; }
+
+    /* ── Kartu auth di atas tumpukan kartu ─────────────────────────────── */
+    .auth-stack { @apply relative w-full max-w-[440px]; }
+    .auth-stack-back {
+        @apply pointer-events-none absolute inset-0 rounded-card;
+        opacity: .9;
+    }
+    .auth-stack-back:nth-child(1) { transform: rotate(-7deg) translate(-14px, 10px); }
+    .auth-stack-back:nth-child(2) { transform: rotate(5deg) translate(14px, 6px); }
+    .auth-card {
+        @apply relative rounded-card bg-ivory p-6 text-ink shadow-card sm:p-10;
+    }
+
+    /* status-pill bisa berdiri sendiri (tanpa .art di luarnya) */
+    .status-pill[data-status="avail"]  { --c: theme('colors.status.avail'); }
+    .status-pill[data-status="prog"]   { --c: theme('colors.status.prog'); }
+    .status-pill[data-status="review"] { --c: theme('colors.status.review'); }
+    .status-pill[data-status="done"]   { --c: theme('colors.status.done'); }
+
+    /* ── Permukaan ─────────────────────────────────────────────────────── */
+    .panel {
+        @apply rounded-card border border-mat-line bg-mat-2 p-6 sm:p-8;
+    }
+    .card-ivory {
+        @apply rounded-card bg-ivory text-ink shadow-card;
+    }
+    .section-title {
+        @apply font-display text-2xl font-bold tracking-title text-moon sm:text-[28px];
+        font-variation-settings: "wdth" 90;
+    }
+
+    /* ── Jalur milestone ───────────────────────────────────────────────── */
+    .track { @apply flex items-center; }
+    .track-node-empty { @apply h-[34px] w-[34px] shrink-0 rounded-full border-2 border-dashed border-moon/30; }
+    .track-line { @apply h-[3px] min-w-[6px] flex-1 bg-moon/15; }
+    .track-line.is-on { @apply bg-gold; }
+    .track-chest {
+        @apply grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl border text-gold;
+        border-color: rgba(255, 201, 74, .4);
+        background: rgba(255, 201, 74, .12);
+    }
+    .track-chest.is-open {
+        @apply bg-gold text-gold-ink;
+        box-shadow: 0 0 0 6px rgba(255, 201, 74, .18);
+    }
+
+    /* ── Kartu misi: bintang utama (miring + kilau hologram) ───────────── */
+    .card-mission {
+        --rx: 0deg; --ry: 0deg; --px: 50%; --py: 50%; --holo: 0;
+        @apply relative flex flex-col gap-4 rounded-card bg-ivory p-3 text-ink shadow-card;
+        transform: perspective(1200px) rotateX(var(--rx)) rotateY(var(--ry));
+        transition: transform .35s theme('transitionTimingFunction.out'), box-shadow .35s theme('transitionTimingFunction.out');
+    }
+    .card-mission:hover { @apply shadow-card-hover; }
+    .card-mission.is-tilting { transition: transform .08s linear, box-shadow .35s; }
+    .card-mission .art::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        mix-blend-mode: overlay;
+        opacity: calc(.25 + var(--holo) * .75);
+        background:
+            radial-gradient(circle at var(--px) var(--py), rgba(255,255,255,.75), transparent 45%),
+            linear-gradient(115deg, transparent 25%, rgba(255,105,210,.55) 42%, rgba(255,236,140,.55) 50%, rgba(110,230,255,.55) 58%, transparent 75%);
+        background-size: 100% 100%, 240% 240%;
+        background-position: center, var(--px) var(--py);
+        transition: opacity .3s;
+    }
+    .card-watermark {
+        @apply pointer-events-none absolute -bottom-3.5 left-4 whitespace-nowrap font-display text-[76px] font-extrabold leading-none text-ink/15;
+        letter-spacing: -.03em;
+        font-variation-settings: "wdth" 75;
+    }
+    .deal { animation: deal .6s theme('transitionTimingFunction.out') backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+    @keyframes deal {
+        from { opacity: 0; transform: translateY(40px) rotate(-4deg) scale(.96); }
+        to   { opacity: 1; }
+    }
+
+    /* catatan di dalam kartu */
+    .note {
+        @apply flex items-start gap-2 rounded-xl p-3 text-sm font-semibold leading-snug;
+    }
+    .note-revision { @apply bg-[#FFE9E2] text-[#7A2410]; }
+    .note-info     { @apply bg-[#E3EEFF] text-[#1B3A6B]; }
+
+    /* tautan file kecil */
+    .chip-link {
+        @apply inline-flex h-9 items-center gap-1.5 rounded-xl bg-ink/5 px-3 text-[13px] font-bold text-ink no-underline transition;
+    }
+    .chip-link:hover { @apply bg-ink/10; }
+
+    /* ── Tab filter (di atas latar gelap) ──────────────────────────────── */
+    .tabs {
+        @apply flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full border border-mat-line bg-mat-2 p-1;
+        scrollbar-width: none;
+    }
+    .tab {
+        @apply flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-bold text-moon-2 transition;
+    }
+    .tab:hover { @apply text-moon; }
+    .tab[aria-pressed="true"] { @apply bg-sky-soft text-ink; }
+    .tab-dot { @apply h-2 w-2 rounded-full; }
+    .select-dark {
+        @apply h-12 cursor-pointer rounded-2xl border border-mat-line bg-mat-2 py-0 pl-4 pr-10 text-[15px] font-semibold text-moon;
+    }
+    .icon-toggle {
+        @apply grid h-10 w-10 place-items-center rounded-full text-moon-2 transition;
+    }
+    .icon-toggle:hover { @apply text-moon; }
+    .icon-toggle[aria-pressed="true"] { @apply bg-sky-soft text-ink; }
+
+    /* ── Pilihan platform (checkbox berbentuk ubin) ────────────────────── */
+    .check-tile {
+        @apply flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border-2 border-ink/10 bg-white px-3 text-sm font-bold text-ink transition;
+    }
+    .check-tile:hover { @apply border-ink/25; }
+    .check-tile:has(input:checked) { @apply border-sky-deep bg-sky-soft/60; }
+    .check-tile:has(input:focus-visible) { outline: 3px solid theme('colors.sky.DEFAULT'); outline-offset: 2px; }
+
+    /* ── Modal ─────────────────────────────────────────────────────────── */
+    .modal-backdrop {
+        @apply fixed inset-0 z-[70] flex items-end justify-center bg-mat-night/75 p-3 backdrop-blur-sm sm:items-center sm:p-6;
+    }
+    .modal-panel {
+        @apply flex max-h-[calc(100dvh-24px)] w-full max-w-lg flex-col overflow-hidden rounded-card bg-ivory text-ink shadow-float sm:max-h-[calc(100dvh-48px)];
+    }
+    .modal-head { @apply flex items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-8 sm:pt-8; }
+    .modal-body { @apply flex flex-col gap-5 overflow-y-auto px-6 pb-2 sm:px-8; }
+    .modal-foot { @apply flex flex-col-reverse gap-3 border-t border-ink/10 px-6 py-5 sm:flex-row sm:justify-end sm:px-8; }
+    .modal-title {
+        @apply font-display text-[28px] font-extrabold leading-tight tracking-display;
+        font-variation-settings: "wdth" 88;
+    }
+    .modal-close {
+        @apply grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 transition;
+    }
+    .modal-close:hover { @apply bg-ink/5 text-ink; }
+    .btn-danger { @apply bg-[#D92D20] text-white; box-shadow: 0 3px 0 #912018; }
+    .btn-soft   { @apply bg-ink/5 text-ink; }
+    .btn-soft:hover { @apply bg-ink/10; filter: none; }
+
+    /* ── Paginasi ──────────────────────────────────────────────────────── */
+    .page-btn {
+        @apply grid h-11 min-w-[44px] place-items-center rounded-full px-3 text-[15px] font-bold tabular-nums text-moon-2 transition;
+    }
+    .page-btn:hover:not(:disabled) { @apply bg-moon/5 text-moon; }
+    .page-btn.is-active { @apply bg-sky-soft text-ink; }
+    .page-btn:disabled { @apply cursor-not-allowed opacity-40; }
+
+    /* ── Kalender (FullCalendar di atas kartu terang) ──────────────────── */
+    .cal {
+        --fc-border-color: rgba(14, 34, 64, .1);
+        --fc-page-bg-color: theme('colors.ivory');
+        --fc-neutral-bg-color: rgba(14, 34, 64, .04);
+        --fc-today-bg-color: rgba(124, 196, 255, .18);
+        --fc-list-event-hover-bg-color: rgba(14, 34, 64, .04);
+        --fc-event-border-color: transparent;
+        font-family: theme('fontFamily.sans');
+        color: theme('colors.ink.DEFAULT');
+    }
+    .cal .fc-scrollgrid { border-radius: 16px; overflow: hidden; }
+    .cal .fc-col-header-cell-cushion {
+        @apply py-3 text-[13px] font-bold text-ink-2 no-underline;
+    }
+    .cal .fc-daygrid-day-number {
+        @apply p-2 text-sm font-bold tabular-nums text-ink no-underline;
+    }
+    .cal .fc-day-other .fc-daygrid-day-number { @apply text-ink-2/50; }
+    .cal .fc-day-today .fc-daygrid-day-number {
+        @apply m-1 grid h-8 w-8 place-items-center rounded-full bg-ink p-0 text-ivory;
+    }
+    .cal .fc-daygrid-event { @apply mx-1 my-0.5 rounded-lg; }
+    .cal .fc-daygrid-more-link { @apply px-2 text-xs font-bold text-sky-deep; }
+
+    /* event per status */
+    .cal .ev { @apply cursor-pointer border-0 px-2 py-1 text-xs font-bold text-ink transition; }
+    .cal .ev .fc-event-main { color: inherit; }
+    .cal .ev .fc-event-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .cal .ev:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .cal .ev-avail  { background: theme('colors.status.avail'); }
+    .cal .ev-prog   { background: theme('colors.status.prog'); }
+    .cal .ev-review { background: theme('colors.status.review'); }
+    .cal .ev-done   { background: theme('colors.status.done'); }
+
+    /* tampilan daftar */
+    .cal .fc-list { @apply rounded-2xl border-0; }
+    .cal .fc-list-day-cushion { @apply bg-ink/5 px-4 py-3; }
+    .cal .fc-list-day-text, .cal .fc-list-day-side-text { @apply text-sm font-extrabold text-ink no-underline; }
+    .cal .fc-list-event td { @apply py-3; }
+    .cal .fc-list-event-title a { @apply font-bold text-ink no-underline; }
+    .cal .fc-list-event-time { @apply text-sm text-ink-2; }
+    .cal .fc-list-event.ev { background: transparent; }
+    .cal .fc-list-event-dot { border-width: 6px; }
+    .cal .ev-avail  .fc-list-event-dot { border-color: theme('colors.status.avail'); }
+    .cal .ev-prog   .fc-list-event-dot { border-color: theme('colors.status.prog'); }
+    .cal .ev-review .fc-list-event-dot { border-color: theme('colors.status.review'); }
+    .cal .ev-done   .fc-list-event-dot { border-color: theme('colors.status.done'); }
+    .cal .fc-list-empty { @apply bg-transparent py-16; }
+    .cal .fc-list-empty-cushion { @apply text-[15px] font-semibold text-ink-2; }
+
+    /* ── Analitik ──────────────────────────────────────────────────────── */
+    .medal {
+        @apply grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold tabular-nums;
+    }
+    .medal-1 { @apply text-gold-ink; background: radial-gradient(circle at 34% 28%, #FFF1C2, #FFC94A 45%, #D99A1C); box-shadow: inset 0 0 0 2px #B87A12; }
+    .medal-2 { @apply text-ink;      background: radial-gradient(circle at 34% 28%, #FFFFFF, #D5DEEA 45%, #9AA9BE); box-shadow: inset 0 0 0 2px #7F8EA3; }
+    .medal-3 { @apply text-[#3D1F0A]; background: radial-gradient(circle at 34% 28%, #FFD9B8, #E39A5F 45%, #B5652B); box-shadow: inset 0 0 0 2px #8C4A1C; }
+    .medal-n { @apply border border-mat-line bg-mat text-moon-2; }
+
+    .stat-number {
+        @apply font-display font-extrabold leading-none tracking-display tabular-nums;
+        font-variation-settings: "wdth" 85;
+    }
+    .delta-up   { @apply text-status-done; }
+    .delta-down { @apply text-[#FF9C8F]; }
+    .delta-zero { @apply text-moon-2; }
+
+    .spinner {
+        @apply h-12 w-12 rounded-full border-4 border-ink/10;
+        border-top-color: theme('colors.sky.deep');
+        animation: spin .9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Halaman error: kode tampil di atas kartu ──────────────────────── */
+    .err-deck { @apply flex items-center justify-center; }
+    .err-card {
+        @apply -mx-1.5 w-[92px] rounded-[20px] bg-ivory p-2 shadow-card sm:-mx-2 sm:w-[148px] sm:rounded-card sm:p-3;
+        animation: deal .7s theme('transitionTimingFunction.out') backwards;
+        animation-delay: calc(var(--i, 0) * 110ms + 100ms);
+    }
+    .err-card:nth-child(1) { transform: rotate(-8deg) translateY(10px); }
+    .err-card:nth-child(2) { transform: translateY(-10px); position: relative; z-index: 1; }
+    .err-card:nth-child(3) { transform: rotate(8deg) translateY(10px); }
+    .err-art { @apply grid h-[118px] place-items-center sm:h-[188px]; }
+    .err-digit {
+        @apply relative z-10 font-display text-[72px] font-extrabold leading-none text-ink sm:text-[120px];
+        font-variation-settings: "wdth" 80;
+    }
+
+    /* ── Pesan kilat (flash) ───────────────────────────────────────────── */
+    .flash {
+        @apply flex items-center gap-3 rounded-2xl bg-ivory py-3 pl-3 pr-5 text-[15px] font-bold text-ink shadow-float;
+    }
+
     /* ── Kipas kartu di halaman awal (dekoratif) ───────────────────────── */
     .fan {
         @apply relative mx-auto h-[330px] w-full max-w-[520px] sm:h-[440px];
@@ -197,7 +521,7 @@
         @apply absolute left-1/2 top-1/2 flex w-[196px] flex-col gap-3 rounded-[24px] bg-ivory p-2.5 text-ink shadow-card sm:w-[248px] sm:gap-4 sm:rounded-card sm:p-3;
         transform: translate(-50%, -50%) translateX(var(--x)) translateY(var(--y)) rotate(var(--r));
         transition: transform .5s theme('transitionTimingFunction.out');
-        animation: fan-in .8s theme('transitionTimingFunction.out') both;
+        animation: fan-in .8s theme('transitionTimingFunction.out') backwards;
         animation-delay: calc(var(--i, 0) * 110ms + 150ms);
     }
     .fan-card .art { @apply h-[112px] sm:h-[150px]; }

@@ -38,42 +38,39 @@ new class extends Component
     }
 }; ?>
 
-<section>
+<section class="flex flex-col gap-8">
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Update Password') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
+        <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-display" style="font-variation-settings: 'wdth' 88">Kata sandi</h2>
+        <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Pakai kata sandi yang panjang dan unik supaya akunmu tetap aman.</p>
     </header>
 
-    <form wire:submit="updatePassword" class="mt-6 space-y-6">
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->get('current_password')" class="mt-2" />
+    <form wire:submit="updatePassword" class="flex flex-col gap-6">
+        <div class="flex flex-col gap-2 sm:max-w-md">
+            <x-input-label for="update_password_current_password" value="Kata sandi saat ini" />
+            <x-text-input wire:model="current_password" id="update_password_current_password" name="current_password" type="password" autocomplete="current-password"
+                          :aria-invalid="$errors->has('current_password') ? 'true' : 'false'" />
+            <x-input-error :messages="$errors->get('current_password')" />
         </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input wire:model="password" id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <div class="grid gap-6 sm:grid-cols-2">
+            <div class="flex flex-col gap-2">
+                <x-input-label for="update_password_password" value="Kata sandi baru" />
+                <x-text-input wire:model="password" id="update_password_password" name="password" type="password" autocomplete="new-password"
+                              :aria-invalid="$errors->has('password') ? 'true' : 'false'" />
+                <x-input-error :messages="$errors->get('password')" />
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <x-input-label for="update_password_password_confirmation" value="Ulangi kata sandi baru" />
+                <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" autocomplete="new-password"
+                              :aria-invalid="$errors->has('password_confirmation') ? 'true' : 'false'" />
+                <x-input-error :messages="$errors->get('password_confirmation')" />
+            </div>
         </div>
 
-        <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input wire:model="password_confirmation" id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-            <x-action-message class="me-3" on="password-updated">
-                {{ __('Saved.') }}
-            </x-action-message>
+        <div class="flex items-center gap-4 border-t border-ink/10 pt-6">
+            <x-primary-button wire:loading.attr="disabled" wire:target="updatePassword">Ganti kata sandi</x-primary-button>
+            <x-action-message on="password-updated">Kata sandi diperbarui.</x-action-message>
         </div>
     </form>
 </section>

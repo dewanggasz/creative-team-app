@@ -23,56 +23,43 @@ new class extends Component
     }
 }; ?>
 
-<section class="space-y-6">
+<section class="flex flex-col gap-6">
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+        <h2 class="font-display text-[28px] font-extrabold leading-tight tracking-display text-[#912018]" style="font-variation-settings: 'wdth' 88">Hapus akun</h2>
+        <p class="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
+            Setelah akun dihapus, seluruh koin, misi, dan riwayatmu ikut hilang permanen dan tidak bisa dikembalikan.
         </p>
     </header>
 
-    <x-danger-button
-        x-data=""
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
+    <div>
+        <x-danger-button x-data="" x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">
+            Hapus akun saya
+        </x-danger-button>
+    </div>
 
-    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable>
-        <form wire:submit="deleteUser" class="p-6">
-
-            <h2 class="text-lg font-medium text-gray-900">
-                {{ __('Are you sure you want to delete your account?') }}
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </p>
-
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
-
-                <x-text-input
-                    wire:model="password"
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
-
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
+    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable maxWidth="md">
+        <form wire:submit="deleteUser" class="flex flex-col">
+            <div class="modal-head">
+                <div>
+                    <h2 class="modal-title">Yakin hapus akunmu?</h2>
+                    <p class="mt-2 text-[15px] leading-relaxed text-ink-2">
+                        Semua data akan hilang permanen. Masukkan kata sandimu untuk mengonfirmasi.
+                    </p>
+                </div>
             </div>
 
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
+            <div class="modal-body pb-6">
+                <div class="flex flex-col gap-2">
+                    <x-input-label for="delete_password" value="Kata sandi" />
+                    <x-text-input wire:model="password" id="delete_password" name="password" type="password" autocomplete="current-password"
+                                  :aria-invalid="$errors->has('password') ? 'true' : 'false'" />
+                    <x-input-error :messages="$errors->get('password')" />
+                </div>
+            </div>
 
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
+            <div class="modal-foot">
+                <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                <x-danger-button wire:loading.attr="disabled" wire:target="deleteUser">Ya, hapus akun</x-danger-button>
             </div>
         </form>
     </x-modal>

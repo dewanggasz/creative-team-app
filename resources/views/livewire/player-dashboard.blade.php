@@ -1,125 +1,143 @@
-<div>
-    <div class="relative bg-blue-100 border-8 border-blue-400 rounded-[2rem] sm:rounded-[3rem] p-4 sm:p-6 md:p-8 shadow-[0_12px_0_#1e40af] mt-16 sm:mt-20 mx-1 sm:mx-auto max-w-3xl">
-        
-        <div class="absolute -top-10 sm:-top-12 left-1/2 transform -translate-x-1/2 w-[95%] sm:w-max z-10">
-            <div class="bg-yellow-400 border-4 border-yellow-200 rounded-full px-4 sm:px-8 py-3 sm:py-4 shadow-[0_8px_0_#b45309] flex justify-center items-center relative overflow-hidden text-center">
-                <div class="absolute top-0 left-0 w-full h-1/2 bg-white opacity-20 rounded-t-full pointer-events-none"></div>
-                <h1 class="text-white font-black text-xl sm:text-3xl uppercase tracking-widest whitespace-nowrap" style="text-shadow: 2px 2px 0px #b45309, -1px -1px 0px #b45309, 1px -1px 0px #b45309, -1px 1px 0px #b45309;">
-                    My Missions
-                </h1>
-            </div>
-        </div>
+@php
+    $firstName = \Illuminate\Support\Str::of(Auth::user()->name)->trim()->explode(' ')->first();
+    $target    = max(1, (int) $targetMilestone);
+    $current   = min((int) $currentProgress, $target);
+    $remaining = max(0, $target - $current);
+    $showNodes = $target <= 8; // lebih dari 8 langkah: pakai progress bar biasa
+@endphp
 
-        <div class="absolute -top-6 -right-3 sm:-right-4 w-10 h-10 sm:w-12 sm:h-12 bg-red-500 rounded-full border-4 border-white shadow-[0_4px_0_#991b1b] flex items-center justify-center transform rotate-12 cursor-pointer hover:scale-110 transition z-20">
-            <svg class="w-6 h-6 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </div>
+<div class="flex flex-col gap-12 sm:gap-16">
 
-        <div class="mt-8 sm:mt-10 mb-6 sm:mb-8 bg-blue-200 rounded-[1.5rem] p-4 sm:p-6 border-b-4 border-blue-300 relative">
-            <div class="flex flex-col sm:flex-row justify-between items-center mb-3 sm:mb-2 gap-2">
-                <span class="text-blue-800 font-black uppercase tracking-wide text-sm sm:text-base">Task Progress (Milestone)</span>
-                <span class="bg-blue-600 text-white text-xs font-black px-3 py-1.5 rounded-lg w-full sm:w-auto text-center">
-                    {{ $currentProgress }}/{{ $targetMilestone }} DONE
-                </span>
+    {{-- ── Sapaan ──────────────────────────────────────────────── --}}
+    <section>
+        <p class="mb-4 text-[15px] font-semibold text-sky">{{ now()->translatedFormat('l, j F Y') }}</p>
+        <h1 class="display-page text-moon">Halo, {{ $firstName }}.</h1>
+        <p class="lede mt-5">Ini ringkasan minggumu: progres milestone, absen harian, dan misi yang sedang kamu kerjakan.</p>
+    </section>
+
+    @if (session()->has('message'))
+        <div class="flash self-start" role="status">
+            <span class="token" style="--s: 36px" aria-hidden="true">C</span>
+            {{ session('message') }}
+        </div>
+    @endif
+
+    {{-- ── Milestone & absen harian ────────────────────────────── --}}
+    <section class="grid gap-6 lg:grid-cols-[1.45fr_1fr]" aria-label="Milestone dan absen harian">
+
+        {{-- Milestone mingguan --}}
+        <div class="panel flex flex-col gap-6">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="text-[15px] font-bold text-moon-2">Milestone minggu ini</h2>
+                <p class="font-display text-[40px] font-extrabold leading-none tracking-display tabular-nums text-moon">
+                    {{ $current }}<span class="font-semibold text-moon-2">/{{ $target }}</span>
+                </p>
             </div>
-            
-            <div class="h-6 w-full bg-blue-900 rounded-full border-2 border-blue-800 relative overflow-hidden">
-                <!-- Bar kuning menyesuaikan persentase dari database -->
-                <div class="h-full bg-yellow-400 relative transition-all duration-1000 ease-out" style="width: {{ $progressPercentage }}%;">
-                    <div class="absolute top-0 left-0 w-full h-1/2 bg-white opacity-30 pointer-events-none"></div>
+
+            @if ($showNodes)
+                <div class="track" aria-hidden="true">
+                    @for ($i = 1; $i <= $target; $i++)
+                        @if ($i <= $current)
+                            <span class="token" style="--s: 34px">{{ $i }}</span>
+                        @else
+                            <span class="track-node-empty"></span>
+                        @endif
+                        <span class="track-line {{ $i < $current || ($i === $current && $current === $target) ? 'is-on' : '' }}"></span>
+                    @endfor
+                    <span class="track-chest {{ $canClaimPrize ? 'is-open' : '' }}">
+                        <svg class="h-[26px] w-[26px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v9a1 1 0 01-1 1H5a1 1 0 01-1-1z"/><path d="M4 10V8a4 4 0 014-4h8a4 4 0 014 4v2"/><path d="M10 13h4v3h-4z"/></svg>
+                    </span>
                 </div>
-            </div>
-
-            <!-- Ikon Hadiah Prize (Sekarang Hidup!) -->
-            @if($canClaimPrize)
-                <!-- Kondisi 1: Progress 100% & Belum Diklaim (Bisa Diklik, Bersinar) -->
-                <button wire:click="claimPrize" class="absolute -right-2 sm:-right-4 -bottom-4 w-16 h-16 sm:w-20 sm:h-20 bg-yellow-400 rounded-2xl border-4 border-white shadow-[0_6px_0_#ca8a04] flex items-center justify-center transform rotate-6 z-10 animate-bounce cursor-pointer hover:bg-yellow-300 hover:scale-110 transition">
-                    <svg class="w-8 h-8 sm:w-10 sm:h-10 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
-                    <div class="absolute -bottom-3 bg-green-400 text-green-900 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-md border-2 border-green-600">CLAIM!</div>
-                </button>
             @else
-                <!-- Kondisi 2: Progress Belum Sampai Target (Terkunci) -->
-                <div class="absolute -right-2 sm:-right-4 -bottom-4 w-16 h-16 sm:w-20 sm:h-20 bg-gray-600 rounded-2xl border-4 border-white shadow-[0_6px_0_#374151] flex items-center justify-center transform rotate-6 z-10 opacity-80 cursor-not-allowed">
-                    <span class="text-2xl sm:text-3xl grayscale">🔒</span>
-                    <div class="absolute -bottom-3 bg-gray-500 text-gray-200 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-md border-2 border-gray-700">LOCKED</div>
+                <div class="h-3 overflow-hidden rounded-full bg-moon/15" aria-hidden="true">
+                    <div class="h-full rounded-full bg-gold transition-[width] duration-700 ease-out" style="width: {{ (int) $progressPercentage }}%"></div>
                 </div>
             @endif
-        </div>
 
-        <!-- Pesan Notifikasi jika berhasil jackpot -->
-        @if (session()->has('message'))
-            <div class="mt-4 bg-yellow-300 border-4 border-yellow-500 text-yellow-900 font-black p-3 rounded-xl shadow-sm text-center animate-bounce z-20 relative">
-                {{ session('message') }}
-            </div>
-        @endif
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-[15px] leading-relaxed text-moon" role="status">
+                    @if ($canClaimPrize)
+                        Peti hadiah sudah terbuka. Klaim hadiahmu sekarang!
+                    @elseif ($remaining > 0)
+                        Selesaikan <b class="font-bold text-gold">{{ $remaining }} misi lagi</b> untuk membuka peti hadiah.
+                    @else
+                        Hadiah minggu ini sudah kamu klaim. Sampai jumpa minggu depan!
+                    @endif
+                </p>
 
-        <div class="space-y-4 sm:space-y-5">
-            
-            <div class="flex flex-col sm:flex-row items-center justify-between bg-white border-b-[6px] border-gray-300 rounded-2xl p-4 sm:p-5 transition transform hover:-translate-y-1 gap-4">
-                <div class="flex items-center w-full sm:w-auto">
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 bg-green-100 rounded-xl border-2 border-green-300 flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0">
-                        <span class="text-2xl sm:text-3xl">🌞</span>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-black text-gray-800 uppercase text-base sm:text-lg leading-tight">Absen Harian (Daily Login)</h3>
-                        <p class="text-xs sm:text-sm font-bold text-gray-500 uppercase mt-0.5">Reset setiap hari</p>
-                    </div>
-                </div>
-                
-                @if($dailyClaimed)
-                    <button disabled class="w-full sm:w-auto bg-gray-400 border-b-4 border-gray-600 text-white px-6 py-3 rounded-xl font-black uppercase tracking-widest flex flex-col items-center justify-center cursor-not-allowed opacity-80">
-                        <span class="text-shadow-sm text-base sm:text-lg">CLAIMED ✅</span>
-                    </button>
-                @else
-                    <button wire:click="claimDaily" wire:loading.attr="disabled" class="w-full sm:w-auto bg-green-500 border-b-4 border-green-700 text-white px-6 py-3 rounded-xl font-black uppercase tracking-widest active:translate-y-1 active:border-b-0 transition flex flex-col items-center justify-center hover:bg-green-400 cursor-pointer">
-                        <span class="text-shadow-sm text-base sm:text-lg" wire:loading.remove wire:target="claimDaily">CLAIM +20 🪙</span>
-                        <span class="text-shadow-sm text-base sm:text-lg" wire:loading wire:target="claimDaily">⏳...</span>
+                @if ($canClaimPrize)
+                    <button type="button" wire:click="claimPrize" wire:loading.attr="disabled" wire:target="claimPrize" class="btn btn-gold shrink-0">
+                        <span wire:loading.remove wire:target="claimPrize">Buka peti hadiah</span>
+                        <span wire:loading wire:target="claimPrize">Membuka...</span>
                     </button>
                 @endif
             </div>
-
-            @forelse($myMissions as $mission)
-                @php
-                    // Menentukan warna kotak berdasarkan status
-                    $boxColor = 'bg-blue-50 border-blue-200';
-                    $iconColor = 'bg-blue-100 border-blue-300';
-                    $icon = '🔥';
-                    
-                    if($mission->status === 'Submitted') {
-                        $boxColor = 'bg-yellow-50 border-yellow-200';
-                        $iconColor = 'bg-yellow-100 border-yellow-300';
-                        $icon = '⏳';
-                    } elseif($mission->status === 'Completed') {
-                        $boxColor = 'bg-green-50 border-green-200 opacity-70';
-                        $iconColor = 'bg-green-100 border-green-300';
-                        $icon = '✅';
-                    }
-                @endphp
-
-                <div wire:key="dash-mission-{{ $mission->id }}" class="flex flex-col sm:flex-row items-center justify-between {{ $boxColor }} border-b-[6px] rounded-2xl p-4 sm:p-5 gap-4">
-                    <div class="flex items-center w-full sm:flex-1">
-                        <div class="w-12 h-12 sm:w-14 sm:h-14 {{ $iconColor }} rounded-xl border-2 flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0">
-                            <span class="text-2xl sm:text-3xl">{{ $icon }}</span>
-                        </div>
-                        <div class="w-full sm:pr-6">
-                            <h3 class="font-black text-gray-800 uppercase text-base sm:text-lg leading-tight">{{ $mission->title }}</h3>
-                            <p class="text-[10px] sm:text-xs font-bold text-gray-500 uppercase mt-1">Status: {{ $mission->status }}</p>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-row sm:flex-col items-center justify-center bg-gray-100 border-2 border-gray-200 rounded-xl w-full sm:w-24 py-2 gap-2 sm:gap-0 shrink-0 shadow-inner">
-                        <span class="text-xl sm:text-2xl">🪙</span>
-                        <span class="font-black text-gray-600 text-sm sm:text-base">{{ $mission->reward_coins }} C</span>
-                    </div>
-                </div>
-            @empty
-                <!-- Tampilan jika staf belum mengambil misi satupun -->
-                <div class="text-center py-8 bg-white/50 border-4 border-dashed border-gray-300 rounded-2xl">
-                    <span class="text-4xl mb-2 block">🏜️</span>
-                    <h3 class="font-black text-gray-500 uppercase text-lg">Area Kosong</h3>
-                    <p class="text-sm font-bold text-gray-400 mt-1">Kamu belum mengambil misi apapun dari Mission Board.</p>
-                </div>
-            @endforelse
-
         </div>
-    </div>
+
+        {{-- Absen harian --}}
+        <div class="card-ivory flex flex-col gap-4 p-3">
+            <div class="art h-28" data-status="{{ $dailyClaimed ? 'done' : 'avail' }}">
+                <div class="absolute inset-x-3 top-3 z-10 flex items-start justify-between">
+                    <span class="status-pill">{{ $dailyClaimed ? 'Sudah absen' : 'Belum absen' }}</span>
+                    <span class="token" style="--s: 48px" aria-label="Hadiah 20 koin">20</span>
+                </div>
+            </div>
+            <div class="flex flex-1 flex-col gap-3 px-2 pb-2">
+                <h2 class="font-display text-2xl font-bold leading-tight tracking-title" style="font-variation-settings: 'wdth' 90">Absen harian</h2>
+                <p class="text-[15px] leading-relaxed text-ink-2">Klaim 20 koin setiap hari. Kesempatan baru dibuka lagi besok.</p>
+
+                <div class="mt-auto pt-2">
+                    @if ($dailyClaimed)
+                        <button type="button" disabled class="btn w-full bg-ink/5 text-ink-2">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+                            Sudah diklaim hari ini
+                        </button>
+                    @else
+                        <button type="button" wire:click="claimDaily" wire:loading.attr="disabled" wire:target="claimDaily" class="btn btn-gold w-full">
+                            <span wire:loading.remove wire:target="claimDaily">Klaim 20 koin</span>
+                            <span wire:loading wire:target="claimDaily">Mengklaim...</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- ── Misi aktif ──────────────────────────────────────────── --}}
+    <section class="flex flex-col gap-6" aria-labelledby="judul-misi-saya">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="judul-misi-saya" class="section-title">Misi milikmu</h2>
+            <a href="{{ route('missions') }}" class="btn btn-ghost h-11 px-5">
+                Buka Papan Misi
+                <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+        </div>
+
+        @if (count($myMissions) === 0)
+            <div class="rounded-card border border-dashed border-moon/25 px-6 py-16 text-center">
+                <p class="font-display text-[26px] font-bold tracking-title">Belum ada misi</p>
+                <p class="mx-auto mt-2 max-w-[40ch] text-[15px] text-moon-2">Ambil kartu pertamamu di Papan Misi dan mulai kumpulkan koin.</p>
+            </div>
+        @else
+            <ul class="grid gap-4 md:grid-cols-2" role="list">
+                @foreach ($myMissions as $mission)
+                    <li wire:key="dash-mission-{{ $mission->id }}">
+                        <a href="{{ route('mission.detail', $mission->id) }}"
+                           class="card-ivory group flex items-center gap-4 p-3 pr-5 no-underline transition-shadow duration-300 hover:shadow-card-hover">
+                            <span class="art h-20 w-20 shrink-0" data-status="{{ \App\Support\MissionStatus::key($mission->status) }}" aria-hidden="true"></span>
+
+                            <span class="flex min-w-0 flex-1 flex-col items-start gap-2">
+                                <x-status-pill :status="$mission->status" class="h-7 text-xs" />
+                                <span class="w-full truncate font-display text-lg font-bold leading-tight tracking-title text-ink group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4">
+                                    {{ $mission->title }}
+                                </span>
+                            </span>
+
+                            <span class="token" style="--s: 44px" aria-label="Hadiah {{ $mission->reward_coins }} koin">{{ $mission->reward_coins }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 </div>
