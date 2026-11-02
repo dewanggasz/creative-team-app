@@ -11,6 +11,7 @@ new class extends Component
 {
     public string $name = '';
     public string $email = '';
+    public string $telegram_username = '';
 
     /**
      * Mount the component.
@@ -19,6 +20,7 @@ new class extends Component
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->telegram_username = Auth::user()->telegram_username ?? '';
     }
 
     /**
@@ -31,7 +33,12 @@ new class extends Component
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'telegram_username' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (!empty($validated['telegram_username'])) {
+            $validated['telegram_username'] = str_replace('@', '', $validated['telegram_username']);
+        }
 
         $user->fill($validated);
 
@@ -84,6 +91,14 @@ new class extends Component
                               :aria-invalid="$errors->has('email') ? 'true' : 'false'" />
                 <x-input-error :messages="$errors->get('email')" />
             </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <x-input-label for="telegram_username" value="Username Telegram (Tanpa @)" />
+            <x-text-input wire:model="telegram_username" id="telegram_username" name="telegram_username" type="text" autocomplete="off" placeholder="Contoh: budisantoso"
+                          :aria-invalid="$errors->has('telegram_username') ? 'true' : 'false'" />
+            <x-input-error :messages="$errors->get('telegram_username')" />
+            <p class="text-[13px] text-ink-2">Isi untuk integrasi notifikasi dari bot Telegram.</p>
         </div>
 
         @if (auth()->user() instanceof MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())

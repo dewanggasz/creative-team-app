@@ -8,10 +8,10 @@ use Livewire\WithPagination;
 use App\Models\User;
 use App\Models\Task;
 use App\Models\CoinLog;
-use App\Models\ReportInsight; // <-- Tambahkan Import Model Baru Ini
+use App\Models\ReportInsight; 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http; // <-- Pastikan HTTP ter-import untuk memanggil Gemini
+use Illuminate\Support\Facades\Http; 
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf; 
 
@@ -118,19 +118,19 @@ class AnalyticsBoard extends Component
             return;
         }
 
-        // Kumpulkan data mentah untuk disuapkan ke AI
-        $completedTasksCount = Task::where('status', 'Completed')->whereBetween('updated_at', [$start, $end])->count();
-        $totalCoins = Task::where('status', 'Completed')->whereBetween('updated_at', [$start, $end])->sum('reward_coins');
+        // Kumpulkan data mentah untuk disuapkan ke AI (Ubah updated_at menjadi created_at)
+        $completedTasksCount = Task::where('status', 'Completed')->whereBetween('created_at', [$start, $end])->count();
+        $totalCoins = Task::where('status', 'Completed')->whereBetween('created_at', [$start, $end])->sum('reward_coins');
         
         $topPlayer = User::whereDoesntHave('roles', fn($q) => $q->where('name', 'Super Admin'))
-            ->withSum(['tasks' => fn($q) => $q->where('status', 'Completed')->whereBetween('updated_at', [$start, $end])], 'reward_coins')
+            ->withSum(['tasks' => fn($q) => $q->where('status', 'Completed')->whereBetween('created_at', [$start, $end])], 'reward_coins')
             ->orderByDesc('tasks_sum_reward_coins')->first();
             
         $topName = $topPlayer ? $topPlayer->name : 'Belum ada';
         $topCoins = $topPlayer ? ($topPlayer->tasks_sum_reward_coins ?? 0) : 0;
 
         // --- Kumpulkan Data Ekstra (Kategori Misi & Sosmed) ---
-        $allTasks = Task::where('status', 'Completed')->whereBetween('updated_at', [$start, $end])->get();
+        $allTasks = Task::where('status', 'Completed')->whereBetween('created_at', [$start, $end])->get();
         $stats = ['digital' => 0, 'email' => 0, 'internal' => 0];
         $platformERData = [];
         
@@ -163,7 +163,7 @@ class AnalyticsBoard extends Component
         }
         if (empty($erString)) $erString = "- Belum ada metrik Sosmed.\n";
 
-        // Prompt Rekayasa AI (Surat Rahasia yang Diperkaya)
+        // Prompt Rekayasa AI (Memaksa Bullet Points dan Membaca Semua Aspek)
         $prompt = "Kamu adalah Konsultan Manajerial Kreatif Tingkat Senior. Analisis kinerja tim kami berdasarkan data nyata berikut:\n" .
                   "- Periode: " . Carbon::parse($start)->format('d M Y') . " hingga " . Carbon::parse($end)->format('d M Y') . "\n" .
                   "- Total Misi Selesai: {$completedTasksCount} Misi (Rincian: Digital/Sosmed {$stats['digital']}, Email {$stats['email']}, Internal Design {$stats['internal']})\n" .
@@ -171,12 +171,12 @@ class AnalyticsBoard extends Component
                   "- Top Earner (Kinerja Terbaik): {$topName} ({$topCoins} Koin)\n" .
                   "- Rata-rata Engagement Rate (ER) Sosmed:\n" . $erString . "\n" .
                   "Tugasmu: Hasilkan wawasan strategis dalam format JSON dengan tepat dua kunci:\n" .
-                  "1. 'issue': Identifikasi kemungkinan tantangan, bottleneck operasional, penurunan ER, atau ketidakseimbangan tipe tugas berdasarkan data di atas.\n" .
-                  "2. 'solution': Rekomendasi tindakan praktis dan taktis untuk periode berikutnya.\n" .
-                  "ATURAN MUTLAK: Isi dari 'issue' dan 'solution' HARUS berupa poin-poin (bullet points dengan format - atau •). JANGAN gunakan format paragraf panjang. Jawab HANYA dengan JSON valid, tanpa bungkus markdown, gunakan bahasa Indonesia yang profesional.";
+                  "1. 'issue': Identifikasi masalah, penurunan ER, atau bottleneck.\n" .
+                  "2. 'solution': Rekomendasi taktis untuk periode berikutnya.\n" .
+                  "ATURAN MUTLAK: Isi dari 'issue' dan 'solution' HARUS WAJIB berupa poin-poin (bullet points dengan format - ). JANGAN gunakan format paragraf panjang sama sekali. Jawab HANYA dengan JSON valid, tanpa bungkus markdown. Bahasa Indonesia profesional.";
 
         try {
-            // PERBAIKAN JARINGAN AMAN: Hapus withoutVerifying(), paksa gunakan IPv4 untuk mengatasi Bug cURL 28 (Timeout) di Windows
+            // PERBAIKAN JARINGAN AMAN (Menggunakan IPv4 & Gemini 3.8 Flash Terbaru)
             $response = Http::withOptions([
                     'curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4],
                 ])
@@ -197,7 +197,7 @@ class AnalyticsBoard extends Component
                 $result = $response->json();
                 $textContent = $result['candidates'][0]['content']['parts'][0]['text'] ?? '{}';
                 
-                // MENCEGAH BUG: Buka bungkus markdown jika AI bandel
+                // Buka bungkus markdown jika AI masih bandel
                 $textContent = trim($textContent);
                 if (str_starts_with($textContent, '```json')) {
                     $textContent = substr($textContent, 7);
@@ -211,7 +211,6 @@ class AnalyticsBoard extends Component
                 
                 $aiData = json_decode($textContent, true);
 
-                // Periksa apakah JSON benar-benar terbaca
                 if (json_last_error() !== JSON_ERROR_NONE) {
                     throw new \Exception('Format JSON tidak valid dari Gemini: ' . $textContent);
                 }
@@ -246,7 +245,7 @@ class AnalyticsBoard extends Component
         }
 
         $this->loadMetrics(); 
-        $this->loadInsights(); // <-- Load insight saat halaman pertama kali dibuka
+        $this->loadInsights(); 
     }
 
     public function loadMetrics()
@@ -321,10 +320,10 @@ class AnalyticsBoard extends Component
 
         $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
             }])
             ->withSum(['tasks as task_coins' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
             }], 'reward_coins')
             ->withSum(['coinLogs as manual_coins' => function($query) use ($start, $end) {
                 $query->where('description', '!=', 'Reset otomatis sistem bulanan (Tanggal 3)')
@@ -404,7 +403,7 @@ class AnalyticsBoard extends Component
             ->orderByDesc('created_at')
             ->get();
             
-        // Tarik variabel ke view PDF
+        // Tarik variabel AI ke view PDF
         $aiIssue = $this->aiIssue;
         $aiSolution = $this->aiSolution;
 
@@ -442,10 +441,10 @@ class AnalyticsBoard extends Component
         if ($isSuperAdmin) { 
             $rawPlayers = User::whereDoesntHave('roles', function($q) { $q->where('name', 'Super Admin'); })
             ->withCount(['tasks as completed_tasks' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
             }])
             ->withSum(['tasks as task_coins' => function($query) use ($start, $end) {
-                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+                $query->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
             }], 'reward_coins')
             ->withSum(['coinLogs as manual_coins' => function($query) use ($start, $end) {
                 $query->where('description', '!=', 'Reset otomatis sistem bulanan (Tanggal 3)')
@@ -469,7 +468,7 @@ class AnalyticsBoard extends Component
 
                 $tasksHistory = Task::where('assignee_id', $this->selectedUserId)
                     ->where('status', 'Completed')
-                    ->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))
+                    ->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))
                     ->get()
                     ->map(function($t) {
                         return (object) [
@@ -506,10 +505,10 @@ class AnalyticsBoard extends Component
             }
         } else {
             $myStats = [
-                'completed' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'in_progress' => Task::where('assignee_id', $user->id)->where('status', 'In Progress')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'submitted' => Task::where('assignee_id', $user->id)->where('status', 'Submitted')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->count(),
-                'total_earned' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]))->sum('reward_coins') ?? 0,
+                'completed' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->count(),
+                'in_progress' => Task::where('assignee_id', $user->id)->where('status', 'In Progress')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->count(),
+                'submitted' => Task::where('assignee_id', $user->id)->where('status', 'Submitted')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->count(),
+                'total_earned' => Task::where('assignee_id', $user->id)->where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]))->sum('reward_coins') ?? 0,
             ];
         }
 
@@ -583,11 +582,11 @@ class AnalyticsBoard extends Component
             $finalPlatformER[$plat] = $data['views'] > 0 ? round(($data['engagements'] / $data['views']) * 100, 2) : 0;
         }
 
-        $queryForTable = Task::where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('updated_at', [$start, $end]));
+        $queryForTable = Task::where('status', 'Completed')->when($start && $end, fn($q) => $q->whereBetween('created_at', [$start, $end]));
         if ($this->filterPlatform !== 'All') {
             $queryForTable->where('platform', 'like', '%' . $this->filterPlatform . '%');
         }
-        $paginatedTasksForMetrics = $queryForTable->latest('updated_at')->paginate(10);
+        $paginatedTasksForMetrics = $queryForTable->latest('created_at')->paginate(10);
 
         foreach ($paginatedTasksForMetrics as $task) {
             $platforms = $this->parsePlatforms($task->platform);
