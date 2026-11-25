@@ -14,5 +14,15 @@ class ReportInsight extends Model
         'end_date',
         'issue',
         'solution',
+        'ai_provider',   // AI yang menulis (Gemini, Groq, dst.)
+        'ai_model',
+        'generated_at',  // kapan AI terakhir membuatnya
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'generated_at' => 'datetime',
+        ];
+    }
 }

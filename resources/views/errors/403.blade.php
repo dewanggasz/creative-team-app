@@ -1,4 +1,4 @@
-@extends('errors.layout')
+@extends('errors.Layout')
 
 @section('code', '403')
 @section('title', 'Area ini terkunci')

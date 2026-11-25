@@ -19,6 +19,7 @@ class RoleAndAdminSeeder extends Seeder
         // 1. Daftar Role
         $roles = [
             'Super Admin',
+            'CEO',
             'Manager',
             'HR',
             'GA',

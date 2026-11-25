@@ -1,4 +1,4 @@
-@extends('errors.layout')
+@extends('errors.Layout')
 
 @section('code', '429')
 @section('title', 'Pelan-pelan dulu')

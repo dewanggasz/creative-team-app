@@ -80,6 +80,24 @@ class MissionBoard extends Component
         $this->resetPage();
     }
 
+    // --- FUNGSI BARU: Hapus File Mentahan Sebelum Upload ---
+    public function removeRawFile($index)
+    {
+        if (isset($this->rawFiles[$index])) {
+            unset($this->rawFiles[$index]);
+            $this->rawFiles = array_values($this->rawFiles); // Merapikan urutan index array
+        }
+    }
+
+    // --- FUNGSI BARU: Hapus File Hasil Karya Sebelum Upload ---
+    public function removeSubmissionFile($index)
+    {
+        if (isset($this->submissionFiles[$index])) {
+            unset($this->submissionFiles[$index]);
+            $this->submissionFiles = array_values($this->submissionFiles); // Merapikan urutan index array
+        }
+    }
+
     public function createMission()
     {
         if (! Auth::user()->hasRole('Super Admin') && ! Auth::user()->can('Buat Misi')) {
@@ -276,7 +294,7 @@ class MissionBoard extends Component
 
     public function takeMission($taskId)
     {
-        $executiveRoles = ['Super Admin', 'Manager', 'HR', 'GA', 'Supervisor', 'Trainer', 'Finance', 'IT'];
+        $executiveRoles = ['Super Admin', 'CEO', 'Manager', 'HR', 'GA', 'Supervisor', 'Trainer', 'Finance', 'IT'];
 
         if (Auth::user()->hasAnyRole($executiveRoles) && ! Auth::user()->can('Ambil Misi')) {
             session()->flash('error', 'Jabatan kamu tidak ditugaskan untuk mengerjakan misi! 🛑');

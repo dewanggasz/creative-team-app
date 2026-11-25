@@ -37,22 +37,48 @@ new #[Layout('layouts.guest')] class extends Component
     <x-auth-session-status class="mb-6" :status="session('status')" />
 
     <form wire:submit="login" class="flex flex-col gap-5" novalidate>
-        {{-- Email --}}
+        
+        {{-- Email atau User ID (MODIFIKASI DI SINI) --}}
         <div class="flex flex-col gap-2">
-            <x-input-label for="email" value="Email" />
+            <x-input-label for="login_id" value="Email atau User ID" />
             <x-text-input
-                wire:model="form.email"
-                id="email"
-                type="email"
-                name="email"
-                placeholder="nama@perusahaan.com"
+                wire:model="form.login_id"
+                id="login_id"
+                type="text" 
+                name="login_id"
+                placeholder="nama@perusahaan.com atau budi123"
                 required
                 autofocus
                 autocomplete="username"
-                :aria-invalid="$errors->has('form.email') ? 'true' : 'false'"
-                aria-describedby="email-error"
+                :aria-invalid="$errors->has('form.login_id') ? 'true' : 'false'"
+                aria-describedby="login_id-error"
             />
-            <x-input-error id="email-error" :messages="$errors->get('form.email')" />
+            
+            {{-- KOTAK ANIMASI COUNTDOWN ALPINE.JS --}}
+            @if ($form->lockoutSeconds > 0)
+                <div x-data="{ 
+                        seconds: {{ $form->lockoutSeconds }}, 
+                        init() { 
+                            let interval = setInterval(() => { 
+                                if (this.seconds > 1) { 
+                                    this.seconds--; 
+                                } else { 
+                                    clearInterval(interval); 
+                                    $wire.set('form.lockoutSeconds', 0); // Buka kunci otomatis saat waktu habis
+                                } 
+                            }, 1000); 
+                        } 
+                    }" 
+                    class="mt-1 flex items-center gap-3 bg-red-50 p-3 rounded-xl border-2 border-red-200 shadow-inner">
+                    <span class="text-2xl animate-pulse">⏳</span>
+                    <div>
+                        <span class="block text-red-800 font-black uppercase tracking-widest text-[10px]">Akses Ditangguhkan</span>
+                        <span class="text-sm font-bold text-red-600">Coba lagi dalam <span x-text="seconds" class="font-black text-lg"></span> detik</span>
+                    </div>
+                </div>
+            @else
+                <x-input-error id="login_id-error" :messages="$errors->get('form.login_id')" />
+            @endif
         </div>
 
         {{-- Kata sandi, dengan tombol lihat/sembunyikan --}}
@@ -100,7 +126,8 @@ new #[Layout('layouts.guest')] class extends Component
             @endif
         </div>
 
-        <button type="submit" class="btn btn-sky mt-2 w-full" wire:loading.attr="disabled" wire:target="login">
+        {{-- MATIKAN TOMBOL KETIKA WAKTU PENALTI MASIH BERJALAN --}}
+        <button type="submit" class="btn btn-sky mt-2 w-full disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed" wire:loading.attr="disabled" wire:target="login" @if($form->lockoutSeconds > 0) disabled @endif>
             <span wire:loading.remove wire:target="login">Masuk</span>
             <span wire:loading wire:target="login">Memeriksa...</span>
         </button>

@@ -1,4 +1,4 @@
-@extends('errors.layout')
+@extends('errors.Layout')
 
 @section('code', '404')
 @section('title', 'Kartu ini tidak ada di dek')

@@ -298,8 +298,19 @@
                             </div>
                             <div class="flex flex-col gap-2">
                                 <label for="m-due" class="field-label">Deadline tayang</label>
-                                <input id="m-due" type="date" wire:model="due_date" class="field-input"
-                                       @error('due_date') aria-invalid="true" @enderror>
+                                {{-- Ikon kalender dibuat sendiri: ikon bawaan browser sering tidak tampil. --}}
+                                <div class="relative"
+                                     x-data="{ openPicker() { const el = this.$refs.due; try { el.showPicker(); } catch (e) { el.focus(); } } }">
+                                    <input id="m-due" type="date" wire:model="due_date" x-ref="due"
+                                           class="field-input pr-12 [&::-webkit-calendar-picker-indicator]:hidden"
+                                           @error('due_date') aria-invalid="true" @enderror>
+                                    <button type="button"
+                                            class="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-xl text-ink-2 transition hover:bg-ink/5 hover:text-ink"
+                                            aria-label="Pilih tanggal"
+                                            x-on:click="openPicker()">
+                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+                                    </button>
+                                </div>
                                 <x-input-error :messages="$errors->get('due_date')" />
                             </div>
                         </div>
@@ -318,6 +329,24 @@
                                 <span class="text-[15px] font-bold text-ink" wire:loading wire:target="rawFiles">Mengunggah ke server...</span>
                                 <span class="text-[13px] text-ink-2">Boleh lebih dari satu file</span>
                             </label>
+                            
+                            {{-- MUNCULKAN PREVIEW DAFTAR FILE MENTAHAN --}}
+                            @if (count($rawFiles) > 0)
+                                <div class="mt-1 flex flex-col gap-2 max-h-40 overflow-y-auto pr-1">
+                                    @foreach ($rawFiles as $index => $file)
+                                        <div class="flex items-center justify-between rounded-xl border border-ink/10 bg-ink/5 p-2 px-3 shadow-sm">
+                                            <span class="flex flex-1 items-center gap-2 overflow-hidden text-[13px] font-semibold text-ink">
+                                                <svg class="h-4 w-4 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                                <span class="truncate">{{ $file->getClientOriginalName() }}</span>
+                                            </span>
+                                            <button type="button" wire:click.prevent="removeRawFile({{ $index }})" class="ml-3 shrink-0 rounded-lg p-1 text-ink-2 hover:bg-[#FEE4E2] hover:text-[#B42318] transition" aria-label="Batal upload">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                            
                             <x-input-error :messages="array_merge($errors->get('rawFiles'), $errors->get('rawFiles.*') ? \Illuminate\Support\Arr::flatten($errors->get('rawFiles.*')) : [])" />
                         </div>
                     </div>
@@ -375,6 +404,24 @@
                                 <span class="text-[15px] font-bold text-ink" wire:loading wire:target="submissionFiles">Mengunggah ke server...</span>
                                 <span class="text-[13px] text-ink-2">Boleh lebih dari satu file</span>
                             </label>
+
+                            {{-- MUNCULKAN PREVIEW DAFTAR HASIL KARYA --}}
+                            @if (! empty($submissionFiles))
+                                <div class="mt-1 flex flex-col gap-2 max-h-40 overflow-y-auto pr-1">
+                                    @foreach ($submissionFiles as $index => $file)
+                                        <div class="flex items-center justify-between rounded-xl border border-ink/10 bg-ink/5 p-2 px-3 shadow-sm">
+                                            <span class="flex flex-1 items-center gap-2 overflow-hidden text-[13px] font-semibold text-ink">
+                                                <svg class="h-4 w-4 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                                                <span class="truncate">{{ $file->getClientOriginalName() }}</span>
+                                            </span>
+                                            <button type="button" wire:click.prevent="removeSubmissionFile({{ $index }})" class="ml-3 shrink-0 rounded-lg p-1 text-ink-2 hover:bg-[#FEE4E2] hover:text-[#B42318] transition" aria-label="Batal upload">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                            
                             <x-input-error :messages="array_merge($errors->get('submissionFiles'), $errors->get('submissionFiles.*') ? \Illuminate\Support\Arr::flatten($errors->get('submissionFiles.*')) : [])" />
                         </div>
 

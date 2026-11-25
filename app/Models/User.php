@@ -21,9 +21,10 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username', // <-- Tambahan kolom User ID
         'email',
         'password',
-        'telegram_username', // <-- Tambahan agar bisa diisi dari form
+        'telegram_username', 
         'coins', 
         'milestone_claims', 
         'last_daily_claim', 

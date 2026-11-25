@@ -10,21 +10,14 @@ use Livewire\Component;
 #[Layout('layouts.admin')]
 class ContentCalendar extends Component
 {
-    /** Hanya misi dengan platform sosmed atau email yang tampil di kalender. */
-    private const CALENDAR_PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'X / Twitter', 'LinkedIn', 'Email'];
-
     public function render()
     {
+        // Semua misi tampil di kalender, apa pun platformnya (sosmed, email,
+        // website, desain internal, print out). Satu-satunya syarat: punya
+        // tanggal, karena misi tanpa tanggal tidak bisa ditaruh di kalender.
         $events = Task::query()
-            ->whereNotNull('due_date') // misi tanpa tanggal tayang tidak bisa ditaruh di kalender
+            ->whereNotNull('due_date')
             ->get()
-            ->filter(function ($task) {
-                $taskPlats = is_array($task->platform)
-                    ? $task->platform
-                    : (json_decode($task->platform, true) ?? []);
-
-                return count(array_intersect($taskPlats, self::CALENDAR_PLATFORMS)) > 0;
-            })
             ->map(fn ($task) => [
                 'id'     => $task->id,
                 'title'  => $task->title,

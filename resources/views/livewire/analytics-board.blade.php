@@ -35,14 +35,15 @@
             </div>
             <div wire:loading.block wire:target="generateAIInsight">
                 <p class="font-display text-2xl font-bold tracking-title">AI sedang menganalisis</p>
-                <p class="mt-1 text-[15px] text-ink-2">Membaca data dan merumuskan strategi.</p>
+                <p class="mt-1 text-[15px] text-ink-2">Membaca data dan merumuskan strategi. Bila AI utama sibuk, sistem otomatis beralih ke AI cadangan, jadi bisa butuh hingga satu menit.</p>
             </div>
         </div>
     </div>
 
     {{-- ── Notifikasi metrik tersimpan ─────────────────────────── --}}
-    <div x-data="{ show: false, message: '', t: null }"
-         x-on:metrik-tersimpan.window="message = 'Metrik ' + $event.detail.judul + ' tersimpan.'; show = true; clearTimeout(t); t = setTimeout(() => show = false, 3000)"
+    <div x-data="{ show: false, message: '', t: null, tampil(pesan) { this.message = pesan; this.show = true; clearTimeout(this.t); this.t = setTimeout(() => this.show = false, 3000) } }"
+         x-on:metrik-tersimpan.window="tampil('Metrik ' + $event.detail.judul + ' tersimpan.')"
+         x-on:notifikasi.window="tampil($event.detail.pesan)"
          x-cloak x-show="show"
          x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-3" x-transition:enter-end="opacity-100 translate-y-0"
          x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
@@ -100,7 +101,64 @@
 
     <div wire:loading.class="opacity-60" wire:target="filterPeriod,startDate,endDate" class="flex flex-col gap-12 transition-opacity sm:gap-16">
 
-        {{-- ══════════ 1. KINERJA TIM ══════════ --}}
+        {{-- ══════════ 1. KAMPANYE ══════════ --}}
+        <section class="flex flex-col gap-6" aria-labelledby="judul-kampanye">
+            <h2 id="judul-kampanye" class="section-title">Kampanye</h2>
+
+            <div class="grid gap-4 md:grid-cols-3">
+                @foreach ($campaigns as $c)
+                    @php $s = $stats[$c['key']]; @endphp
+                    <div class="panel flex flex-col gap-5">
+                        <div class="flex items-center gap-3">
+                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky/15 text-sky" aria-hidden="true">
+                                <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $c['icon'] !!}</svg>
+                            </span>
+                            <h3 class="font-bold text-moon">{{ $c['label'] }}</h3>
+                        </div>
+                        <p class="flex items-baseline gap-2">
+                            <span class="stat-number text-5xl text-moon">{{ $fmt($s['total']) }}</span>
+                            <span class="text-[15px] text-moon-2">misi</span>
+                        </p>
+                        <dl class="grid grid-cols-3 gap-2 text-center">
+                            <div class="rounded-xl bg-mat px-2 py-2">
+                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['available']) }}</dd>
+                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-avail"></span>Tersedia</dt>
+                            </div>
+                            <div class="rounded-xl bg-mat px-2 py-2">
+                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['progress']) }}</dd>
+                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-prog"></span>Proses</dt>
+                            </div>
+                            <div class="rounded-xl bg-mat px-2 py-2">
+                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['completed']) }}</dd>
+                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-done"></span>Selesai</dt>
+                            </div>
+                        </dl>
+                        @if ($c['key'] === 'email')
+                            <p class="mt-auto rounded-xl border border-mat-line px-3 py-2 text-center text-sm text-moon-2">
+                                <b class="font-bold text-moon">{{ $fmt($s['sent']) }}</b> email terkirim
+                            </p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="grid gap-6 lg:grid-cols-2">
+                <div class="panel flex flex-col gap-4">
+                    <h3 class="font-bold text-moon">Distribusi konten per platform</h3>
+                    <div class="relative h-[280px] w-full min-w-0" wire:ignore>
+                        <canvas id="contentCountChart" aria-label="Grafik distribusi konten per platform" role="img"></canvas>
+                    </div>
+                </div>
+                <div class="panel flex flex-col gap-4">
+                    <h3 class="font-bold text-moon">Rata-rata engagement rate (%)</h3>
+                    <div class="relative h-[280px] w-full min-w-0" wire:ignore>
+                        <canvas id="erChart" aria-label="Grafik rata-rata engagement rate per platform" role="img"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- ══════════ 2. KINERJA TIM ══════════ --}}
         <section class="flex flex-col gap-6" aria-labelledby="judul-kinerja">
             <h2 id="judul-kinerja" class="section-title">{{ $isSuperAdmin ? 'Kinerja tim' : 'Kinerjamu' }}</h2>
 
@@ -196,7 +254,7 @@
             @endif
         </section>
 
-        {{-- ══════════ 2. PAPAN KOIN (admin) ══════════ --}}
+        {{-- ══════════ 3. PAPAN KOIN (admin) ══════════ --}}
         @if ($isSuperAdmin)
             @php
                 $topEarners = $topPlayers->take(3);
@@ -256,74 +314,19 @@
             </section>
         @endif
 
-        {{-- ══════════ 3. KAMPANYE ══════════ --}}
-        <section class="flex flex-col gap-6" aria-labelledby="judul-kampanye">
-            <h2 id="judul-kampanye" class="section-title">Kampanye</h2>
-
-            <div class="grid gap-4 md:grid-cols-3">
-                @foreach ($campaigns as $c)
-                    @php $s = $stats[$c['key']]; @endphp
-                    <div class="panel flex flex-col gap-5">
-                        <div class="flex items-center gap-3">
-                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky/15 text-sky" aria-hidden="true">
-                                <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $c['icon'] !!}</svg>
-                            </span>
-                            <h3 class="font-bold text-moon">{{ $c['label'] }}</h3>
-                        </div>
-                        <p class="flex items-baseline gap-2">
-                            <span class="stat-number text-5xl text-moon">{{ $fmt($s['total']) }}</span>
-                            <span class="text-[15px] text-moon-2">misi</span>
-                        </p>
-                        <dl class="grid grid-cols-3 gap-2 text-center">
-                            <div class="rounded-xl bg-mat px-2 py-2">
-                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['available']) }}</dd>
-                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-avail"></span>Tersedia</dt>
-                            </div>
-                            <div class="rounded-xl bg-mat px-2 py-2">
-                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['progress']) }}</dd>
-                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-prog"></span>Proses</dt>
-                            </div>
-                            <div class="rounded-xl bg-mat px-2 py-2">
-                                <dd class="stat-number text-xl text-moon">{{ $fmt($s['completed']) }}</dd>
-                                <dt class="mt-1 flex items-center justify-center gap-1 text-xs text-moon-2"><span class="h-1.5 w-1.5 rounded-full bg-status-done"></span>Selesai</dt>
-                            </div>
-                        </dl>
-                        @if ($c['key'] === 'email')
-                            <p class="mt-auto rounded-xl border border-mat-line px-3 py-2 text-center text-sm text-moon-2">
-                                <b class="font-bold text-moon">{{ $fmt($s['sent']) }}</b> email terkirim
-                            </p>
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-
-            <div class="grid gap-6 lg:grid-cols-2">
-                <div class="panel flex flex-col gap-4">
-                    <h3 class="font-bold text-moon">Distribusi konten per platform</h3>
-                    <div class="relative h-[280px] w-full min-w-0" wire:ignore>
-                        <canvas id="contentCountChart" aria-label="Grafik distribusi konten per platform" role="img"></canvas>
-                    </div>
-                </div>
-                <div class="panel flex flex-col gap-4">
-                    <h3 class="font-bold text-moon">Rata-rata engagement rate (%)</h3>
-                    <div class="relative h-[280px] w-full min-w-0" wire:ignore>
-                        <canvas id="erChart" aria-label="Grafik rata-rata engagement rate per platform" role="img"></canvas>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        {{-- ══════════ 4. DETAIL METRIK ══════════ --}}
+        {{-- ══════════ 4. DETAIL METRIK KONTEN (sosial media) ══════════ --}}
         <section class="flex flex-col gap-6" aria-labelledby="judul-metrik">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 id="judul-metrik" class="section-title">Detail metrik konten</h2>
-                    @if ($isSuperAdmin)
-                        <p class="mt-2 text-[15px] text-moon-2">Isi angka dari setiap platform, lalu simpan per konten.</p>
-                    @endif
+                    <p class="mt-2 text-[15px] text-moon-2">
+                        {{ $isSuperAdmin
+                            ? 'Khusus misi sosial media. Isi angka dari setiap platform, lalu simpan per konten.'
+                            : 'Hasil konten dari misi sosial media.' }}
+                    </p>
                 </div>
                 @php
-                    $platformChoices = ['All' => 'Semua platform', 'Email' => 'Email']
+                    $platformChoices = ['All' => 'Semua platform']
                         + collect($socialPlatforms)->mapWithKeys(fn ($p) => [$p => $p])->all();
                 @endphp
                 <x-select-menu model="filterPlatform" label="Platform" class="w-full sm:w-60" :options="$platformChoices">
@@ -348,9 +351,7 @@
                             <p class="text-sm text-ink-2">PIC: <span class="font-semibold text-ink">{{ $task->assignee?->name ?? 'Mantan player' }}</span></p>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($task->parsed_platforms as $p)
-                                    @if (in_array($p, $socialPlatforms) || $p === 'Email')
-                                        <span class="rounded-lg bg-ink/5 px-2.5 py-1 text-[13px] font-bold text-ink">{{ $p }}</span>
-                                    @endif
+                                    <span class="rounded-lg bg-ink/5 px-2.5 py-1 text-[13px] font-bold text-ink">{{ $p }}</span>
                                 @endforeach
                             </div>
                             <div class="mt-1 flex items-center gap-3 rounded-2xl px-4 py-3 {{ $hasSocial && $erGood ? 'bg-[#DCFCE7]' : 'bg-ink/5' }}">
@@ -384,13 +385,6 @@
                                                 @endforeach
                                             </div>
                                         </fieldset>
-                                    @elseif ($plat === 'Email')
-                                        <div class="flex flex-col gap-3 rounded-2xl border border-ink/10 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                            <label for="m-{{ $task->id }}-email" class="font-bold text-ink">Email terkirim</label>
-                                            <input id="m-{{ $task->id }}-email" type="number" min="0" inputmode="numeric"
-                                                   wire:model="metrics.{{ $task->id }}.Email.sent"
-                                                   class="field-input h-11 px-3 text-center tabular-nums sm:w-40">
-                                        </div>
                                     @endif
                                 @endforeach
 
@@ -405,7 +399,7 @@
                 @empty
                     <div class="rounded-card border border-dashed border-moon/25 px-6 py-16 text-center">
                         <p class="font-display text-[26px] font-bold tracking-title">Belum ada data</p>
-                        <p class="mx-auto mt-2 max-w-[40ch] text-[15px] text-moon-2">Tidak ada konten yang cocok dengan periode atau platform ini.</p>
+                        <p class="mx-auto mt-2 max-w-[40ch] text-[15px] text-moon-2">Tidak ada konten sosial media yang cocok dengan periode atau platform ini.</p>
                     </div>
                 @endforelse
             </div>
@@ -413,7 +407,72 @@
             {{ $paginatedTasksForMetrics->links('partials.pagination', ['scrollTo' => false]) }}
         </section>
 
-        {{-- ══════════ 5. INSIGHT AI (admin) ══════════ --}}
+        {{-- ══════════ 5. DETAIL KONTEN (non sosial media) ══════════ --}}
+        <section class="flex flex-col gap-6" aria-labelledby="judul-konten">
+            <div>
+                <h2 id="judul-konten" class="section-title">Detail konten</h2>
+                <p class="mt-2 text-[15px] text-moon-2">Misi selain sosial media: email, website, desain internal, dan print out.</p>
+            </div>
+
+            <div class="flex flex-col gap-4">
+                @forelse ($paginatedKontenTasks as $task)
+                    @php
+                        $hasEmail = in_array('Email', $task->konten_platforms, true);
+                        $withInput = $isSuperAdmin && $hasEmail;
+                    @endphp
+                    <article wire:key="konten-{{ $task->id }}"
+                             class="card-ivory grid gap-6 p-5 sm:p-6 {{ $withInput ? 'lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]' : '' }}">
+
+                        {{-- Info konten --}}
+                        <div class="flex flex-col gap-3">
+                            <h3 class="font-display text-xl font-bold leading-tight tracking-title">{{ $task->title }}</h3>
+                            <p class="text-sm text-ink-2">PIC: <span class="font-semibold text-ink">{{ $task->assignee?->name ?? 'Mantan player' }}</span></p>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach ($task->konten_platforms as $p)
+                                    <span class="rounded-lg bg-ink/5 px-2.5 py-1 text-[13px] font-bold text-ink">{{ $p }}</span>
+                                @endforeach
+                            </div>
+                            <div class="mt-1 flex items-center gap-3 rounded-2xl bg-ink/5 px-4 py-3">
+                                @if ($hasEmail)
+                                    <span class="text-sm font-semibold text-ink-2">Email terkirim</span>
+                                    <span class="stat-number ml-auto text-2xl text-ink">{{ $fmt($task->email_sent) }}</span>
+                                @else
+                                    <span class="text-sm font-semibold text-ink-2">Deadline</span>
+                                    <span class="ml-auto font-bold text-ink">{{ $task->due_date ? \Carbon\Carbon::parse($task->due_date)->translatedFormat('j M Y') : '–' }}</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Input email terkirim (admin, hanya misi Email) --}}
+                        @if ($withInput)
+                            <div class="flex flex-col gap-3">
+                                <div class="flex flex-col gap-3 rounded-2xl border border-ink/10 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <label for="k-{{ $task->id }}-email" class="font-bold text-ink">Email terkirim</label>
+                                    <input id="k-{{ $task->id }}-email" type="number" min="0" inputmode="numeric"
+                                           wire:model="metrics.{{ $task->id }}.Email.sent"
+                                           class="field-input h-11 px-3 text-center tabular-nums sm:w-40">
+                                </div>
+
+                                <button type="button" class="btn btn-ink self-end"
+                                        wire:click="saveMetrics({{ $task->id }})" wire:loading.attr="disabled" wire:target="saveMetrics({{ $task->id }})">
+                                    <span wire:loading.remove wire:target="saveMetrics({{ $task->id }})">Simpan</span>
+                                    <span wire:loading wire:target="saveMetrics({{ $task->id }})">Menyimpan...</span>
+                                </button>
+                            </div>
+                        @endif
+                    </article>
+                @empty
+                    <div class="rounded-card border border-dashed border-moon/25 px-6 py-16 text-center">
+                        <p class="font-display text-[26px] font-bold tracking-title">Belum ada data</p>
+                        <p class="mx-auto mt-2 max-w-[40ch] text-[15px] text-moon-2">Belum ada misi non sosial media yang selesai di periode ini.</p>
+                    </div>
+                @endforelse
+            </div>
+
+            {{ $paginatedKontenTasks->links('partials.pagination', ['scrollTo' => false]) }}
+        </section>
+
+        {{-- ══════════ 6. INSIGHT AI (admin) ══════════ --}}
         @if ($isSuperAdmin)
             <section class="card-ivory flex flex-col gap-6 p-6 sm:p-10" aria-labelledby="judul-ai">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -424,9 +483,11 @@
                         </div>
                         <p class="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-ink-2">AI membaca data di halaman ini lalu menuliskan masalah dan solusinya. Kamu tetap bisa mengedit hasilnya sebelum diekspor.</p>
                     </div>
-                    <button type="button" class="btn btn-sky shrink-0" wire:click="generateAIInsight" wire:loading.attr="disabled" wire:target="generateAIInsight">
+                    <button type="button" class="btn btn-sky shrink-0" wire:click="generateAIInsight"
+                            @if ($aiIssue || $aiSolution) wire:confirm="Insight yang sudah ada, termasuk hasil editmu, akan diganti. Lanjutkan?" @endif
+                            wire:loading.attr="disabled" wire:target="generateAIInsight">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
-                        Buat insight
+                        {{ ($aiIssue || $aiSolution) ? 'Buat ulang insight' : 'Buat insight' }}
                     </button>
                 </div>
 
@@ -441,7 +502,22 @@
                     </div>
                 </div>
 
-                <p class="border-t border-ink/10 pt-5 text-sm text-ink-2">Catatan di atas otomatis disertakan di halaman terakhir laporan PDF.</p>
+                <div class="flex flex-col gap-4 border-t border-ink/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-col gap-1 text-sm text-ink-2">
+                        @if ($aiMeta)
+                            <p>{{ $aiMeta }}</p>
+                        @endif
+                        <p>Catatan ini ikut masuk ke halaman terakhir laporan PDF.</p>
+                        <p wire:dirty wire:target="aiIssue,aiSolution" class="font-semibold text-[#912018]" role="status">
+                            Ada perubahan yang belum disimpan. Simpan dulu sebelum mengganti periode.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-ink shrink-0 self-start sm:self-auto"
+                            wire:click="saveInsight" wire:loading.attr="disabled" wire:target="saveInsight">
+                        <span wire:loading.remove wire:target="saveInsight">Simpan catatan</span>
+                        <span wire:loading wire:target="saveInsight">Menyimpan...</span>
+                    </button>
+                </div>
             </section>
         @endif
     </div>

@@ -10,6 +10,7 @@ use Livewire\Volt\Component;
 new class extends Component
 {
     public string $name = '';
+    public string $username = ''; // <-- Variabel baru untuk User ID
     public string $email = '';
     public string $telegram_username = '';
 
@@ -19,6 +20,7 @@ new class extends Component
     public function mount(): void
     {
         $this->name = Auth::user()->name;
+        $this->username = Auth::user()->username ?? '';
         $this->email = Auth::user()->email;
         $this->telegram_username = Auth::user()->telegram_username ?? '';
     }
@@ -32,6 +34,8 @@ new class extends Component
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            // Validasi alpha_dash memastikan username hanya berisi huruf, angka, strip, atau underscore
+            'username' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique(User::class)->ignore($user->id)],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
             'telegram_username' => ['nullable', 'string', 'max:255'],
         ]);
@@ -77,7 +81,9 @@ new class extends Component
     </header>
 
     <form wire:submit="updateProfileInformation" class="flex flex-col gap-6">
+        <!-- Mengubah layout menjadi Grid 2x2 yang Rapi -->
         <div class="grid gap-6 sm:grid-cols-2">
+            
             <div class="flex flex-col gap-2">
                 <x-input-label for="name" value="Nama" />
                 <x-text-input wire:model="name" id="name" name="name" type="text" required autofocus autocomplete="name"
@@ -86,19 +92,26 @@ new class extends Component
             </div>
 
             <div class="flex flex-col gap-2">
+                <x-input-label for="username" value="User ID (Opsional untuk login)" />
+                <x-text-input wire:model="username" id="username" name="username" type="text" autocomplete="username" placeholder="Contoh: budi123"
+                              :aria-invalid="$errors->has('username') ? 'true' : 'false'" />
+                <x-input-error :messages="$errors->get('username')" />
+            </div>
+
+            <div class="flex flex-col gap-2">
                 <x-input-label for="email" value="Email" />
-                <x-text-input wire:model="email" id="email" name="email" type="email" required autocomplete="username"
+                <x-text-input wire:model="email" id="email" name="email" type="email" required autocomplete="email"
                               :aria-invalid="$errors->has('email') ? 'true' : 'false'" />
                 <x-input-error :messages="$errors->get('email')" />
             </div>
-        </div>
 
-        <div class="flex flex-col gap-2">
-            <x-input-label for="telegram_username" value="Username Telegram (Tanpa @)" />
-            <x-text-input wire:model="telegram_username" id="telegram_username" name="telegram_username" type="text" autocomplete="off" placeholder="Contoh: budisantoso"
-                          :aria-invalid="$errors->has('telegram_username') ? 'true' : 'false'" />
-            <x-input-error :messages="$errors->get('telegram_username')" />
-            <p class="text-[13px] text-ink-2">Isi untuk integrasi notifikasi dari bot Telegram.</p>
+            <div class="flex flex-col gap-2">
+                <x-input-label for="telegram_username" value="Username Telegram (Tanpa @)" />
+                <x-text-input wire:model="telegram_username" id="telegram_username" name="telegram_username" type="text" autocomplete="off" placeholder="Contoh: budisantoso"
+                              :aria-invalid="$errors->has('telegram_username') ? 'true' : 'false'" />
+                <x-input-error :messages="$errors->get('telegram_username')" />
+            </div>
+
         </div>
 
         @if (auth()->user() instanceof MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
